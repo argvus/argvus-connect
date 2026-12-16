@@ -38,22 +38,29 @@ sudo pacman -S argvus-connect
 
 ## إعداد عميل Google
 
-لا يتضمن ARGVUS Connect عميل Google. يُنشئ كل مستخدم عميل OAuth في مشروع Google Cloud خاص به.
+لا يتضمن ARGVUS Connect عميل Google. يُنشئ كل مستخدم عميل OAuth في مشروع Google Cloud خاص به، ضمن **Google Auth Platform**. قد تستغرق التغييرات في Google Auth Platform بضع دقائق حتى تُطبَّق.
 
-1. في وحدة تحكم Google Cloud، أنشئ مشروعاً.
-2. فعّل **Google Drive API** لهذا المشروع.
-3. اضبط **شاشة الموافقة على OAuth**: اختر **External** (خارجي) وأضف النطاق `https://www.googleapis.com/auth/drive.readonly`.
-4. طالما أن التطبيق في حالة **Testing** (قيد الاختبار)، أضف حساب Google الخاص بك كـ **test user** (مستخدم اختبار). تنتهي صلاحية رموز التحديث للتطبيقات قيد الاختبار بعد 7 أيام، لذلك يجب تسجيل الدخول مرة كل أسبوع، ما لم تنشر التطبيق (**In production**، قيد الإنتاج).
-5. نطاق `drive.readonly` مقيّد، لذلك يعرض التطبيق غير الموثّق من Google تحذير "Google hasn't verified this app". للاستخدام الشخصي يمكنك المتابعة متجاوزاً التحذير.
-6. أنشئ معرّف عميل OAuth من نوع **Desktop app** (تطبيق سطح المكتب).
-7. نزّل ملف JSON الخاص به ومرّره إلى ARGVUS Connect بإحدى الطرق التالية:
+1. افتح [وحدة تحكم Google Cloud](https://console.cloud.google.com/) وأنشئ مشروعاً، أو اختر مشروعاً موجوداً من منتقي المشاريع في أعلى الصفحة.
+2. فعّل Google Drive API: انتقل إلى **APIs & Services** > **Library**، وابحث عن **Google Drive API**، ثم اختر **Enable**.
+3. افتح **Google Auth Platform**. إذا لم يكن للمشروع إعداد بعد، فاختر **Get started** واملأ:
+   - **App information**: اسماً للتطبيق (مثلاً "ARGVUS Connect") وبريد الدعم الإلكتروني الخاص بك؛
+   - **Audience**: **External**؛
+   - **Contact information**: بريدك الإلكتروني.
+
+   اقبل سياسة بيانات المستخدم، واختر **Create**.
+4. انتقل إلى **Data Access** > **Add or remove scopes**، وأضف `https://www.googleapis.com/auth/drive.readonly` (يظهر في القائمة باسم Google Drive API، `.../auth/drive.readonly`)، ثم اختر **Update** و**Save**. هذا نطاق مقيّد، لأن ARGVUS Connect يقرأ الملفات فقط.
+5. اختر طريقة نشر التطبيق في **Audience**. هناك خياران:
+   - **Testing** (الافتراضي): ضمن **Test users**، اختر **Add users** وأضف حساب Google الدقيق الذي ستسجل الدخول به. لا يستطيع تسجيل الدخول إلا الحسابات المدرجة. تنتهي صلاحية تسجيل دخول التطبيقات في وضع Testing بعد 7 أيام، لذلك يجب أن تسجل الدخول من جديد كل أسبوع.
+   - **In production**: اختر **Publish app**. لا حاجة إلى مستخدمي اختبار، ولا ينتهي تسجيل الدخول كل أسبوع. لأن Google لم تتحقق من التطبيق، يعرض المتصفح الرسالة "Google hasn't verified this app": اختر **Advanced**، ثم انتقل إلى التطبيق ووافق على الوصول. التحقق غير لازم للاستخدام الشخصي.
+6. انتقل إلى **Clients** > **Create client**، واجعل **Application type** هو **Desktop app**، وأدخل أي اسم، ثم اختر **Create**. نزّل ملف JSON الخاص بالعميل، من زر التنزيل في المربع أو لاحقاً من قائمة العملاء.
+7. أعطِ العميل لـ ARGVUS Connect بإحدى الطرق التالية:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-في النافذة، استخدم **Set up Google client** (إعداد عميل Google) ثم **Import client file** (استيراد ملف العميل)، أو الصق معرّف العميل وسره. تغيير العميل يسجّل خروجك، لأن تسجيل الدخول يتبع العميل الذي أصدره.
+في النافذة، استخدم **ضبط عميل Google** ثم **استيراد ملف العميل**، أو الصق معرّف العميل وسره. تغيير العميل يسجّل خروجك، لأن تسجيل الدخول يتبع العميل الذي أصدره. ثم سجّل الدخول بالأمر `argvus-connect login` كما هو موضح في القسم التالي.
 
 ## تسجيل الدخول والتركيب
 
@@ -143,8 +150,9 @@ poll_interval_seconds = 60
 
 ## استكشاف الأخطاء وإصلاحها
 
-- **تسجيل خروج كل أسبوع.** التطبيق في حالة **Testing** (قيد الاختبار)، وتنتهي صلاحية الرموز بعد 7 أيام. سجّل الدخول من جديد باستخدام `argvus-connect login`، أو انشر التطبيق (**In production**) في وحدة تحكم Google Cloud.
-- **تحذير "Google hasn't verified this app".** متوقع لتطبيق أنشأته بنفسك. تابع للاستخدام الشخصي.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). حساب Google الذي اخترته في المتصفح ليس من مستخدمي الاختبار. أضفه ضمن **Audience** > **Test users**، أو انشر التطبيق، ثم شغّل `argvus-connect login` مرة أخرى.
+- **تسجيل خروج كل أسبوع.** التطبيق في حالة **Testing**، وتنتهي صلاحية تسجيل الدخول بعد 7 أيام. سجّل الدخول من جديد باستخدام `argvus-connect login`، أو انشر التطبيق (**Audience** > **Publish app**).
+- **"Google hasn't verified this app".** متوقع لتطبيق أنشأته بنفسك، وكذلك في وضع الإنتاج. اختر **Advanced**، ثم تابع للاستخدام الشخصي.
 - **"No keyring service is running" (لا توجد خدمة مخزن مفاتيح قيد التشغيل).** ثبّت وشغّل `gnome-keyring` أو مزود Secret Service آخر، ثم سجّل الدخول مرة أخرى. إذا كان مخزن المفاتيح مقفلاً ("سلسلة المفاتيح مقفلة")، افتحه وحاول مجدداً.
 - **"Files … are still open" (ما زالت الملفات مفتوحة)، أو "Device or resource busy" عند إلغاء التركيب.** يستخدم برنامج ما ملفاً في المجلد. أغلقه ثم ألغِ التركيب مجدداً.
 - **"is not empty" عند التركيب.** تحتوي نقطة التركيب على ملفات. انقل هذا المجلد أو أفرغه، أو اضبط `mount.path` على دليل آخر.

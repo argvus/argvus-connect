@@ -38,22 +38,29 @@ sudo pacman -S argvus-connect
 
 ## Google istemcisini ayarlama
 
-ARGVUS Connect bir Google istemcisi içermez. Her kullanıcı kendi Google Cloud projesinde bir OAuth istemcisi oluşturur.
+ARGVUS Connect bir Google istemcisi içermez. Her kullanıcı kendi Google Cloud projesinde, **Google Auth Platform** üzerinden bir OAuth istemcisi oluşturur. Google Auth Platform’daki değişikliklerin uygulanması birkaç dakika sürebilir.
 
-1. Google Cloud konsolunda bir proje oluşturun.
-2. Bu projede **Google Drive API**’yi etkinleştirin.
-3. **OAuth onay ekranını** yapılandırın: **External** (Harici) seçin ve `https://www.googleapis.com/auth/drive.readonly` kapsamını ekleyin.
-4. Uygulama **Testing** (Test) durumundayken kendi Google hesabınızı **test kullanıcısı** olarak ekleyin. Google, test durumundaki uygulamaların yenileme jetonlarını 7 gün sonra geçersiz kılar; bu nedenle uygulamayı yayımlamadığınız sürece (**In production**, Üretimde) her hafta yeniden oturum açmanız gerekir.
-5. `drive.readonly` kısıtlı bir kapsamdır; bu nedenle Google’ın doğrulamadığı bir uygulama “Google hasn’t verified this app” uyarısı gösterir. Kendi kullanımınız için bu uyarıyı geçip devam edebilirsiniz.
-6. Türü **Desktop app** (Masaüstü uygulaması) olan bir OAuth istemci kimliği oluşturun.
-7. JSON dosyasını indirin ve şu yollardan biriyle ARGVUS Connect’e verin:
+1. [Google Cloud konsolunu](https://console.cloud.google.com/) açın ve bir proje oluşturun ya da sayfanın üstündeki proje seçicide mevcut bir projeyi seçin.
+2. Google Drive API’yi etkinleştirin: **APIs & Services** > **Library** bölümüne gidin, **Google Drive API** araması yapın ve **Enable** seçin.
+3. **Google Auth Platform**’u açın. Projede henüz bir yapılandırma yoksa **Get started** seçin ve şunları doldurun:
+   - **App information**: bir uygulama adı (ör. “ARGVUS Connect”) ve destek e-posta adresiniz;
+   - **Audience**: **External**;
+   - **Contact information**: e-posta adresiniz.
+
+   Kullanıcı veri politikasını kabul edin ve **Create** seçin.
+4. **Data Access** > **Add or remove scopes** bölümüne gidin, `https://www.googleapis.com/auth/drive.readonly` kapsamını ekleyin (Google Drive API, `.../auth/drive.readonly` olarak listelenir), ardından **Update** ve **Save** seçin. Bu kısıtlı bir kapsamdır: ARGVUS Connect yalnızca dosyaları okur.
+5. **Audience** bölümünde uygulamanın nasıl yayımlanacağını seçin. İki seçenek var:
+   - **Testing** (varsayılan): **Test users** altında **Add users** seçin ve oturum açacağınız tam Google hesabını ekleyin. Yalnızca listelenen hesaplar oturum açabilir. Google, Testing durumundaki uygulamaların oturumlarını 7 gün sonra geçersiz kılar; bu nedenle her hafta yeniden oturum açmanız gerekir.
+   - **In production**: **Publish app** seçin. Test kullanıcısı gerekmez ve oturum açma her hafta sona ermez. Google uygulamayı doğrulamadığı için tarayıcıda “Google hasn’t verified this app” görünür: **Advanced** seçin, uygulamaya gidin ve erişime izin verin. Kendi kullanımınız için doğrulama gerekmez.
+6. **Clients** > **Create client** bölümüne gidin, **Application type** alanını **Desktop app** olarak ayarlayın, bir ad girin ve **Create** seçin. İstemcinin JSON dosyasını, iletişim kutusundaki indirme düğmesiyle veya daha sonra istemci listesinden indirin.
+7. İstemciyi şu yollardan biriyle ARGVUS Connect’e verin:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-Pencerede **Set up Google client** ardından **Import client file** kullanın ya da istemci kimliğini ve gizli anahtarı yapıştırın. İstemciyi değiştirmek sizi oturumdan çıkarır, çünkü oturum açma, onu veren istemciye bağlıdır.
+Pencerede **Google istemcisini ayarla** ardından **İstemci dosyasını içe aktar** kullanın ya da istemci kimliğini ve gizli anahtarı yapıştırın. İstemciyi değiştirmek sizi oturumdan çıkarır, çünkü oturum açma, onu veren istemciye bağlıdır. Ardından, sonraki bölümde anlatıldığı gibi `argvus-connect login` ile oturum açın.
 
 ## Oturum açma ve bağlama
 
@@ -143,8 +150,9 @@ Yenileme jetonu bu dosyada değildir. GNOME Keyring gibi bir Secret Service anah
 
 ## Sorun giderme
 
-- **Her hafta oturum kapanıyor.** Uygulama **Testing** durumunda ve Google jetonları 7 gün sonra geçersiz kılıyor. `argvus-connect login` ile yeniden oturum açın ya da Google Cloud konsolunda uygulamayı yayımlayın (**In production**).
-- **“Google hasn’t verified this app” uyarısı.** Kendi oluşturduğunuz bir uygulama için beklenen bir durumdur. Kendi kullanımınız için devam edin.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). Tarayıcıda seçilen Google hesabı test kullanıcısı değil. Bu hesabı **Audience** > **Test users** altına ekleyin ya da uygulamayı yayımlayın, ardından `argvus-connect login` komutunu yeniden çalıştırın.
+- **Her hafta oturum kapanıyor.** Uygulama **Testing** durumunda ve Google oturumu 7 gün sonra geçersiz kılıyor. `argvus-connect login` ile yeniden oturum açın ya da uygulamayı yayımlayın (**Audience** > **Publish app**).
+- **“Google hasn’t verified this app” uyarısı.** Kendi oluşturduğunuz bir uygulama için beklenen bir durumdur, In production modunda da. **Advanced** seçin ve kendi kullanımınız için devam edin.
 - **“No keyring service is running” (Çalışan anahtarlık hizmeti yok).** `gnome-keyring` ya da başka bir Secret Service sağlayıcısını kurup başlatın, sonra yeniden oturum açın. Anahtarlık kilitliyse (“Anahtarlık kilitli”), kilidini açıp yeniden deneyin.
 - **“Files … are still open” (Hâlâ açık dosyalar var) ya da bağlantıyı keserken “Device or resource busy”.** Bir program klasördeki bir dosyayı kullanıyor. Onu kapatıp yeniden bağlantıyı kesin.
 - **Bağlarken “is not empty”.** Bağlama noktasında zaten dosyalar var. Klasörü taşıyın ya da boşaltın, ya da `mount.path` değerini başka bir dizine ayarlayın.

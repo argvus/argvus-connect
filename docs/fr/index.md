@@ -38,22 +38,29 @@ Lorsque `argvus-connect` n’est pas installé, `argvus connect` s’arrête et 
 
 ## Configurer le client Google
 
-ARGVUS Connect ne fournit pas de client Google. Chaque utilisateur crée un client OAuth dans son propre projet Google Cloud.
+ARGVUS Connect ne fournit pas de client Google. Chaque utilisateur crée un client OAuth dans son propre projet Google Cloud, dans **Google Auth Platform**. Les modifications dans Google Auth Platform peuvent prendre quelques minutes pour être appliquées.
 
-1. Dans la console Google Cloud, créez un projet.
-2. Activez l’**API Google Drive** pour ce projet.
-3. Configurez l’**écran de consentement OAuth** : choisissez **Externe** et ajoutez le périmètre `https://www.googleapis.com/auth/drive.readonly`.
-4. Tant que l’application est en statut **Testing** (test), ajoutez votre propre compte Google comme **utilisateur test**. Google fait expirer les jetons d’actualisation des applications en test au bout de 7 jours : vous devez donc vous reconnecter chaque semaine, sauf si vous publiez l’application (**In production**, en production).
-5. `drive.readonly` est un périmètre restreint : une application non vérifiée par Google affiche l’avertissement « Google n’a pas validé cette application ». Pour un usage personnel, vous pouvez passer outre.
-6. Créez un ID client OAuth de type **Application de bureau** (Desktop app).
-7. Téléchargez son fichier JSON et transmettez-le à ARGVUS Connect de l’une de ces façons :
+1. Ouvrez la [console Google Cloud](https://console.cloud.google.com/) et créez un projet, ou sélectionnez un projet existant dans le sélecteur de projets en haut de la page.
+2. Activez l’API Google Drive : allez dans **APIs & Services** > **Library**, recherchez **Google Drive API**, puis choisissez **Enable**.
+3. Ouvrez **Google Auth Platform**. Si le projet n’a pas encore de configuration, choisissez **Get started** et renseignez :
+   - **App information** : un nom d’application (par exemple « ARGVUS Connect ») et votre adresse e-mail de support ;
+   - **Audience** : **External** ;
+   - **Contact information** : votre adresse e-mail.
+
+   Acceptez la politique relative aux données utilisateur, puis choisissez **Create**.
+4. Allez dans **Data Access** > **Add or remove scopes**, ajoutez `https://www.googleapis.com/auth/drive.readonly` (il apparaît sous le nom Google Drive API, `.../auth/drive.readonly`), puis choisissez **Update** et **Save**. C’est un périmètre restreint : ARGVUS Connect ne fait que lire les fichiers.
+5. Choisissez dans **Audience** le mode de publication de l’application. Deux options :
+   - **Testing** (par défaut) : sous **Test users**, choisissez **Add users** et ajoutez le compte Google exact avec lequel vous vous connecterez. Seuls les comptes listés peuvent se connecter. Google fait expirer la connexion des applications en Testing au bout de 7 jours : vous devez donc vous reconnecter chaque semaine.
+   - **In production** : choisissez **Publish app**. Aucun utilisateur test n’est nécessaire, et la connexion n’expire pas chaque semaine. Comme Google n’a pas vérifié l’application, le navigateur affiche « Google hasn't verified this app » : choisissez **Advanced**, accédez à l’application et autorisez l’accès. La vérification n’est pas nécessaire pour un usage personnel.
+6. Allez dans **Clients** > **Create client**, réglez **Application type** sur **Desktop app**, saisissez un nom quelconque et choisissez **Create**. Téléchargez le fichier JSON du client, avec le bouton de téléchargement de la boîte de dialogue ou plus tard depuis la liste des clients.
+7. Transmettez le client à ARGVUS Connect de l’une de ces façons :
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-Dans la fenêtre, utilisez **Configurer le client Google**, puis **Importer le fichier du client**, ou collez l’ID et le secret du client. Changer de client vous déconnecte, car une connexion appartient au client qui l’a émise.
+Dans la fenêtre, utilisez **Configurer le client Google**, puis **Importer le fichier du client**, ou collez l’ID et le secret du client. Changer de client vous déconnecte, car une connexion appartient au client qui l’a émise. Connectez-vous ensuite avec `argvus-connect login`, comme décrit dans la section suivante.
 
 ## Se connecter et monter
 
@@ -143,8 +150,9 @@ Le jeton d’actualisation ne figure pas dans ce fichier. Il est stocké dans le
 
 ## Dépannage
 
-- **Déconnexion chaque semaine.** L’application est en statut **Testing** (test), et Google fait expirer les jetons au bout de 7 jours. Reconnectez-vous avec `argvus-connect login`, ou publiez l’application (**In production**) dans la console Google Cloud.
-- **Avertissement « Google n’a pas validé cette application ».** Attendu pour une application que vous avez créée vous-même. Continuez pour un usage personnel.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). Le compte Google choisi dans le navigateur n’est pas un utilisateur test. Ajoutez-le sous **Audience** > **Test users**, ou publiez l’application, puis relancez `argvus-connect login`.
+- **Déconnexion chaque semaine.** L’application est en statut **Testing** (test), et Google fait expirer la connexion au bout de 7 jours. Reconnectez-vous avec `argvus-connect login`, ou publiez l’application (**Audience** > **Publish app**).
+- **« Google hasn't verified this app ».** Attendu pour une application que vous avez créée vous-même, y compris en production. Choisissez **Advanced**, puis continuez pour un usage personnel.
 - **« No keyring service is running » (aucun service de trousseau en cours d’exécution).** Installez et démarrez `gnome-keyring` ou un autre fournisseur Secret Service, puis reconnectez-vous. Si le trousseau est verrouillé (« Le trousseau est verrouillé »), déverrouillez-le et réessayez.
 - **« Files … are still open » (des fichiers sont encore ouverts), ou « Device or resource busy » au démontage.** Un programme utilise un fichier du dossier. Fermez-le et démontez à nouveau.
 - **« is not empty » au montage.** Le point de montage contient déjà des fichiers. Déplacez ou videz ce dossier, ou définissez `mount.path` sur un autre répertoire.

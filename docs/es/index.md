@@ -38,22 +38,29 @@ Cuando `argvus-connect` no está instalado, `argvus connect` se detiene y muestr
 
 ## Configurar el cliente de Google
 
-ARGVUS Connect no incluye un cliente de Google. Cada usuario crea un cliente OAuth en un proyecto propio de Google Cloud.
+ARGVUS Connect no incluye un cliente de Google. Cada usuario crea un cliente OAuth en un proyecto propio de Google Cloud, en **Google Auth Platform**. Los cambios en Google Auth Platform pueden tardar unos minutos en aplicarse.
 
-1. En la consola de Google Cloud, crea un proyecto.
-2. Activa la **API de Google Drive** en ese proyecto.
-3. Configura la **pantalla de consentimiento de OAuth**: elige **Externo** y añade el ámbito `https://www.googleapis.com/auth/drive.readonly`.
-4. Mientras la aplicación esté en estado **Testing** (Prueba), añade tu propia cuenta de Google como **usuario de prueba**. Google caduca los tokens de actualización de las aplicaciones en prueba a los 7 días, así que tendrás que volver a iniciar sesión cada semana, a menos que publiques la aplicación (**In production**, En producción).
-5. `drive.readonly` es un ámbito restringido, así que una aplicación que Google no ha verificado muestra la advertencia de que Google no la ha verificado. Para uso propio, puedes continuar más allá de ella.
-6. Crea un ID de cliente de OAuth de tipo **Aplicación de escritorio** (Desktop app).
-7. Descarga su archivo JSON y entrégaselo a ARGVUS Connect de una de estas formas:
+1. Abre la [consola de Google Cloud](https://console.cloud.google.com/) y crea un proyecto, o selecciona uno existente en el selector de proyectos de la parte superior.
+2. Activa la API de Google Drive: ve a **APIs & Services** > **Library**, busca **Google Drive API** y elige **Enable**.
+3. Abre **Google Auth Platform**. Si el proyecto aún no tiene configuración, elige **Get started** y completa:
+   - **App information**: un nombre para la aplicación (por ejemplo, "ARGVUS Connect") y tu correo de soporte;
+   - **Audience**: **External**;
+   - **Contact information**: tu correo electrónico.
+
+   Acepta la política de datos de usuario y elige **Create**.
+4. Ve a **Data Access** > **Add or remove scopes**, añade `https://www.googleapis.com/auth/drive.readonly` (aparece como Google Drive API, `.../auth/drive.readonly`) y luego elige **Update** y **Save**. Es un ámbito restringido. ARGVUS Connect solo lee archivos.
+5. Elige en **Audience** cómo se publica la aplicación. Hay dos opciones:
+   - **Testing** (la predeterminada): en **Test users**, elige **Add users** y añade la cuenta de Google exacta con la que vas a iniciar sesión. Solo pueden iniciar sesión las cuentas incluidas en la lista. Google caduca el inicio de sesión de las aplicaciones en Testing a los 7 días, así que tendrás que volver a iniciar sesión cada semana.
+   - **In production**: elige **Publish app**. No hacen falta usuarios de prueba y el inicio de sesión no caduca cada semana. Como Google no ha verificado la aplicación, el navegador muestra «Google hasn't verified this app»: elige **Advanced**, entra en la aplicación y permite el acceso. La verificación no es necesaria para uso propio.
+6. Ve a **Clients** > **Create client**, elige como **Application type** **Desktop app**, escribe cualquier nombre y elige **Create**. Descarga el archivo JSON del cliente con el botón de descarga del cuadro de diálogo o más tarde desde la lista de clientes.
+7. Entrega el cliente a ARGVUS Connect de una de estas formas:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-En la ventana, usa **Configurar cliente de Google** y después **Importar archivo del cliente**, o pega el ID y el secreto del cliente. Cambiar de cliente cierra la sesión, porque un inicio de sesión pertenece al cliente que lo emitió.
+En la ventana, usa **Configurar cliente de Google** y después **Importar archivo del cliente**, o pega el ID y el secreto del cliente. Cambiar de cliente cierra la sesión, porque un inicio de sesión pertenece al cliente que lo emitió. Después, inicia sesión con `argvus-connect login`, como se describe en la siguiente sección.
 
 ## Iniciar sesión y montar
 
@@ -143,8 +150,9 @@ El token de actualización no está en este archivo. Se guarda en el llavero de 
 
 ## Solución de problemas
 
-- **Sesión cerrada cada semana.** La aplicación está en estado **Testing** (Prueba), y Google caduca los tokens a los 7 días. Vuelve a iniciar sesión con `argvus-connect login`, o publica la aplicación (**In production**) en la consola de Google Cloud.
-- **«Google hasn't verified this app» (Google no ha verificado esta aplicación).** Es lo esperado para una aplicación que creaste tú. Continúa para uso propio.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). La cuenta de Google elegida en el navegador no es un usuario de prueba. Añádela en **Audience** > **Test users**, o publica la aplicación, y luego ejecuta `argvus-connect login` de nuevo.
+- **Sesión cerrada cada semana.** La aplicación está en estado **Testing** (Prueba), y Google caduca el inicio de sesión a los 7 días. Vuelve a iniciar sesión con `argvus-connect login`, o publica la aplicación (**Audience** > **Publish app**).
+- **«Google hasn't verified this app» (Google no ha verificado esta aplicación).** Es lo esperado para una aplicación que creaste tú, también en producción. Elige **Advanced** y continúa para uso propio.
 - **«No keyring service is running» (no hay ningún servicio de llavero en ejecución).** Instala e inicia `gnome-keyring` u otro proveedor de Secret Service, y después vuelve a iniciar sesión. Si el llavero está bloqueado («El llavero está bloqueado»), desbloquéalo e inténtalo de nuevo.
 - **«Files … are still open» (siguen abiertos archivos en …), o «Device or resource busy» al desmontar.** Un programa está usando un archivo de la carpeta. Ciérralo y vuelve a desmontar.
 - **«is not empty» al montar.** El punto de montaje ya tiene archivos. Mueve o vacía esa carpeta, o define `mount.path` con otro directorio.

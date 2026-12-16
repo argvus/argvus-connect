@@ -38,22 +38,29 @@ Saat `argvus-connect` belum terpasang, `argvus connect` berhenti dan menampilkan
 
 ## Menyiapkan klien Google
 
-ARGVUS Connect tidak menyertakan klien Google. Setiap pengguna membuat klien OAuth di proyek Google Cloud miliknya sendiri.
+ARGVUS Connect tidak menyertakan klien Google. Setiap pengguna membuat klien OAuth di proyek Google Cloud miliknya sendiri, di **Google Auth Platform**. Perubahan di Google Auth Platform bisa memerlukan beberapa menit untuk berlaku.
 
-1. Di konsol Google Cloud, buat sebuah proyek.
-2. Aktifkan **Google Drive API** untuk proyek tersebut.
-3. Konfigurasi **OAuth consent screen**: pilih **External** dan tambahkan cakupan `https://www.googleapis.com/auth/drive.readonly`.
-4. Selama aplikasi berstatus **Testing**, tambahkan akun Google Anda sebagai **test user**. Google membuat kedaluwarsa token penyegar aplikasi dalam status Testing setelah 7 hari, jadi Anda harus masuk lagi setiap minggu, kecuali Anda mempublikasikan aplikasi (**In production**).
-5. `drive.readonly` adalah cakupan terbatas, sehingga aplikasi yang belum diverifikasi Google menampilkan peringatan "Google hasn't verified this app". Untuk penggunaan pribadi, Anda dapat melanjutkan melewatinya.
-6. Buat ID klien OAuth bertipe **Desktop app**.
-7. Unduh berkas JSON-nya lalu berikan ke ARGVUS Connect dengan salah satu cara berikut:
+1. Buka [konsol Google Cloud](https://console.cloud.google.com/) lalu buat proyek, atau pilih proyek yang sudah ada di pemilih proyek di bagian atas.
+2. Aktifkan Google Drive API: buka **APIs & Services** > **Library**, cari **Google Drive API**, lalu pilih **Enable**.
+3. Buka **Google Auth Platform**. Jika proyek belum memiliki konfigurasi, pilih **Get started** dan isi:
+   - **App information**: nama aplikasi (misalnya "ARGVUS Connect") dan email dukungan Anda;
+   - **Audience**: **External**;
+   - **Contact information**: alamat email Anda.
+
+   Setujui kebijakan data pengguna lalu pilih **Create**.
+4. Buka **Data Access** > **Add or remove scopes**, tambahkan `https://www.googleapis.com/auth/drive.readonly` (tercantum sebagai Google Drive API, `.../auth/drive.readonly`), lalu pilih **Update** dan **Save**. Ini adalah cakupan terbatas. ARGVUS Connect hanya membaca berkas.
+5. Pilih di **Audience** cara aplikasi dipublikasikan. Ada dua opsi:
+   - **Testing** (bawaan): di bawah **Test users**, pilih **Add users** dan tambahkan akun Google yang persis akan Anda gunakan untuk masuk. Hanya akun yang terdaftar yang bisa masuk. Google membuat kedaluwarsa masuk aplikasi dalam status Testing setelah 7 hari, jadi Anda harus masuk lagi setiap minggu.
+   - **In production**: pilih **Publish app**. Tidak perlu test user, dan masuk tidak kedaluwarsa setiap minggu. Karena aplikasi belum diverifikasi Google, peramban menampilkan "Google hasn't verified this app": pilih **Advanced**, buka aplikasi, lalu izinkan akses. Verifikasi tidak diperlukan untuk penggunaan pribadi.
+6. Buka **Clients** > **Create client**, atur **Application type** ke **Desktop app**, beri nama apa saja, lalu pilih **Create**. Unduh berkas JSON klien, dengan tombol unduh di dialog atau nanti dari daftar klien.
+7. Berikan klien ke ARGVUS Connect dengan salah satu cara berikut:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-Di jendela, gunakan **Set up Google client** lalu **Import client file**, atau tempel ID dan rahasia klien. Mengganti klien akan membuat Anda keluar, karena masuk terikat pada klien yang mengeluarkannya.
+Di jendela, gunakan **Siapkan klien Google** lalu **Impor berkas klien**, atau tempel ID dan rahasia klien. Mengganti klien akan membuat Anda keluar, karena masuk terikat pada klien yang mengeluarkannya. Lalu masuk dengan `argvus-connect login`, seperti dijelaskan di bagian berikutnya.
 
 ## Masuk dan memasang
 
@@ -143,8 +150,9 @@ Token penyegar tidak ada di berkas ini. Token disimpan di keyring Secret Service
 
 ## Pemecahan masalah
 
-- **Keluar setiap minggu.** Aplikasi berstatus **Testing**, dan Google membuat token kedaluwarsa setelah 7 hari. Masuk lagi dengan `argvus-connect login`, atau publikasikan aplikasi (**In production**) di konsol Google Cloud.
-- **Peringatan "Google hasn't verified this app".** Wajar untuk aplikasi yang Anda buat sendiri. Lanjutkan untuk penggunaan pribadi.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). Akun Google yang dipilih di peramban bukan test user. Tambahkan di **Audience** > **Test users**, atau publikasikan aplikasi, lalu jalankan `argvus-connect login` lagi.
+- **Keluar setiap minggu.** Aplikasi berstatus **Testing**, dan Google membuat masuk kedaluwarsa setelah 7 hari. Masuk lagi dengan `argvus-connect login`, atau publikasikan aplikasi (**Audience** > **Publish app**).
+- **Peringatan "Google hasn't verified this app".** Wajar untuk aplikasi yang Anda buat sendiri, termasuk di production. Pilih **Advanced**, lalu lanjutkan untuk penggunaan pribadi.
 - **"No keyring service is running" (tidak ada layanan keyring yang berjalan).** Pasang dan jalankan `gnome-keyring` atau penyedia Secret Service lain, lalu masuk lagi. Jika keyring terkunci ("Keyring terkunci"), buka kuncinya lalu coba lagi.
 - **"Files … are still open" (berkas masih terbuka), atau "Device or resource busy" saat melepas.** Sebuah program sedang memakai berkas di folder. Tutup program tersebut lalu lepas lagi.
 - **"is not empty" saat memasang.** Titik pemasangan sudah berisi berkas. Pindahkan atau kosongkan folder itu, atau atur `mount.path` ke direktori lain.

@@ -38,22 +38,29 @@ Quando o `argvus-connect` não está instalado, `argvus connect` termina e mostr
 
 ## Configurar o cliente Google
 
-O ARGVUS Connect não inclui um cliente Google. Cada utilizador cria um cliente OAuth num projeto próprio do Google Cloud.
+O ARGVUS Connect não inclui um cliente Google. Cada utilizador cria um cliente OAuth num projeto próprio do Google Cloud, no **Google Auth Platform**. As alterações no Google Auth Platform podem demorar alguns minutos a ser aplicadas.
 
-1. Na consola do Google Cloud, crie um projeto.
-2. Ative a **API do Google Drive** nesse projeto.
-3. Configure o **ecrã de consentimento OAuth**: escolha **Externo** e adicione o âmbito `https://www.googleapis.com/auth/drive.readonly`.
-4. Enquanto a aplicação estiver no estado **Teste**, adicione a sua própria conta Google como **utilizador de teste**. O Google expira os tokens de atualização das aplicações em Teste após 7 dias, pelo que tem de voltar a iniciar sessão todas as semanas, a menos que publique a aplicação (**Em produção**).
-5. `drive.readonly` é um âmbito restrito, por isso uma aplicação que o Google não verificou mostra o aviso "O Google não verificou esta aplicação". Para uso próprio, pode continuar para além dele.
-6. Crie um ID de cliente OAuth do tipo **Aplicação para computador** (Desktop app).
-7. Transfira o ficheiro JSON e entregue-o ao ARGVUS Connect de uma destas formas:
+1. Abra a [consola do Google Cloud](https://console.cloud.google.com/) e crie um projeto, ou selecione um projeto existente no seletor de projetos no topo da página.
+2. Ative a API do Google Drive: aceda a **APIs & Services** > **Library**, procure **Google Drive API** e escolha **Enable**.
+3. Abra o **Google Auth Platform**. Se o projeto ainda não tiver configuração, escolha **Get started** e preencha:
+   - **App information**: um nome para a aplicação (por exemplo, "ARGVUS Connect") e o seu e-mail de suporte;
+   - **Audience**: **External**;
+   - **Contact information**: o seu e-mail.
+
+   Aceite a política de dados do utilizador e escolha **Create**.
+4. Aceda a **Data Access** > **Add or remove scopes**, adicione `https://www.googleapis.com/auth/drive.readonly` (aparece como Google Drive API, `.../auth/drive.readonly`) e, depois, escolha **Update** e **Save**. É um âmbito restrito: o ARGVUS Connect apenas lê ficheiros.
+5. Escolha em **Audience** como a aplicação será publicada. Há duas opções:
+   - **Testing** (predefinida): em **Test users**, escolha **Add users** e adicione a conta Google exata com a qual vai iniciar sessão. Só as contas listadas podem iniciar sessão. O Google expira o início de sessão das aplicações em Testing após 7 dias, pelo que tem de voltar a iniciar sessão todas as semanas.
+   - **In production**: escolha **Publish app**. Não são necessários utilizadores de teste, e o início de sessão não expira todas as semanas. Como o Google não verificou a aplicação, o navegador mostra "Google hasn't verified this app": escolha **Advanced**, aceda à aplicação e permita o acesso. A verificação não é necessária para uso próprio.
+6. Aceda a **Clients** > **Create client**, defina **Application type** como **Desktop app**, indique um nome qualquer e escolha **Create**. Transfira o ficheiro JSON do cliente, pelo botão de transferência na janela ou mais tarde pela lista de clientes.
+7. Entregue o cliente ao ARGVUS Connect de uma destas formas:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-Na janela, use **Configurar cliente Google** e depois **Importar ficheiro do cliente**, ou cole o ID e o segredo do cliente. Alterar o cliente termina a sessão, porque um início de sessão pertence ao cliente que o emitiu.
+Na janela, use **Configurar cliente Google** e depois **Importar ficheiro do cliente**, ou cole o ID e o segredo do cliente. Alterar o cliente termina a sessão, porque um início de sessão pertence ao cliente que o emitiu. Depois, inicie sessão com `argvus-connect login`, como descrito na secção seguinte.
 
 ## Iniciar sessão e montar
 
@@ -143,8 +150,9 @@ O token de atualização não está neste ficheiro. Fica guardado no porta-chave
 
 ## Resolução de problemas
 
-- **Sessão terminada todas as semanas.** A aplicação está no estado **Teste**, e o Google expira os tokens ao fim de 7 dias. Inicie sessão novamente com `argvus-connect login`, ou publique a aplicação (**Em produção**) na consola do Google Cloud.
-- **Aviso de que o Google não verificou a aplicação.** Esperado para uma aplicação que criou para si. Continue para uso próprio.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). A conta Google escolhida no navegador não é um utilizador de teste. Adicione-a em **Audience** > **Test users**, ou publique a aplicação, e depois execute novamente `argvus-connect login`.
+- **Sessão terminada todas as semanas.** A aplicação está no estado **Testing**, e o Google expira o início de sessão ao fim de 7 dias. Inicie sessão novamente com `argvus-connect login`, ou publique a aplicação (**Audience** > **Publish app**).
+- **Aviso de que o Google não verificou a aplicação.** Esperado para uma aplicação que criou para si, inclusive em produção. Escolha **Advanced** e continue para uso próprio.
 - **"No keyring service is running" (nenhum serviço de porta-chaves em execução).** Instale e inicie o `gnome-keyring` ou outro fornecedor Secret Service, e depois inicie sessão novamente. Se o porta-chaves estiver bloqueado ("O porta-chaves está bloqueado"), desbloqueie-o e tente de novo.
 - **"Ainda há ficheiros abertos em …", ou "Device or resource busy" ao desmontar.** Um programa está a usar um ficheiro da pasta. Feche-o e desmonte novamente.
 - **"is not empty" ao montar.** A pasta de montagem já tem ficheiros. Mova ou esvazie essa pasta, ou defina `mount.path` para outro diretório.

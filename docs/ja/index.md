@@ -38,22 +38,29 @@ sudo pacman -S argvus-connect
 
 ## Google クライアントの設定
 
-ARGVUS Connect には Google クライアントが含まれていません。ユーザーごとに、自分の Google Cloud プロジェクトで OAuth クライアントを作成します。
+ARGVUS Connect には Google クライアントが含まれていません。ユーザーごとに、**Google Auth Platform** で自分の Google Cloud プロジェクトに OAuth クライアントを作成します。Google Auth Platform での変更が反映されるまで数分かかることがあります。
 
-1. Google Cloud コンソールでプロジェクトを作成します。
-2. そのプロジェクトで **Google Drive API** を有効にします。
-3. **OAuth 同意画面** を設定します。**External**（外部）を選び、スコープ `https://www.googleapis.com/auth/drive.readonly` を追加します。
-4. アプリが **Testing**（テスト）ステータスの間は、自分の Google アカウントを **テストユーザー** として追加します。Google は、テスト中のアプリの更新トークンを 7 日後に失効させるため、アプリを公開（**In production**）しない限り、毎週サインインし直す必要があります。
-5. `drive.readonly` は制限付きスコープです。そのため、Google が検証していないアプリには「Google hasn't verified this app」という警告が表示されます。個人で使う場合は、この警告を無視して続行できます。
-6. 種類が **Desktop app**（デスクトップアプリ）の OAuth クライアント ID を作成します。
-7. その JSON ファイルをダウンロードし、次のいずれかの方法で ARGVUS Connect に渡します。
+1. [Google Cloud コンソール](https://console.cloud.google.com/)を開き、プロジェクトを作成するか、画面上部のプロジェクト選択で既存のプロジェクトを選びます。
+2. Google Drive API を有効にします。**APIs & Services** > **Library** を開き、**Google Drive API** を検索して **Enable** を選びます。
+3. **Google Auth Platform** を開きます。プロジェクトにまだ設定がない場合は **Get started** を選び、次を入力します。
+   - **App information**: アプリ名（例: "ARGVUS Connect"）とサポート用のメールアドレス；
+   - **Audience**: **External**；
+   - **Contact information**: 自分のメールアドレス。
+
+   ユーザーデータポリシーに同意し、**Create** を選びます。
+4. **Data Access** > **Add or remove scopes** を開き、`https://www.googleapis.com/auth/drive.readonly` を追加します（Google Drive API、`.../auth/drive.readonly` として表示されます）。次に **Update** と **Save** を選びます。これは制限付きスコープです。ARGVUS Connect はファイルを読み取るだけです。
+5. **Audience** で、アプリの公開方法を選びます。選択肢は 2 つあります。
+   - **Testing**（既定）: **Test users** の **Add users** を選び、サインインに使う Google アカウントを正確に追加します。一覧に載ったアカウントだけがサインインできます。Testing 中のアプリのサインインは 7 日後に失効するため、毎週サインインし直す必要があります。
+   - **In production**: **Publish app** を選びます。テストユーザーは不要で、サインインは毎週失効しません。Google が検証していないアプリのため、ブラウザに「Google hasn't verified this app」と表示されます。**Advanced** を選び、アプリに進んでアクセスを許可してください。自分だけで使う場合、検証は不要です。
+6. **Clients** > **Create client** を開き、**Application type** を **Desktop app** にして、任意の名前を入力し **Create** を選びます。クライアントの JSON ファイルをダウンロードします。ダイアログのダウンロードボタン、またはクライアント一覧から後で取得できます。
+7. 次のいずれかの方法で、クライアントを ARGVUS Connect に渡します。
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-ウィンドウでは **Set up Google client** から **Import client file** を使うか、クライアント ID とシークレットを貼り付けます。クライアントを変更するとサインアウトされます。サインインは、それを発行したクライアントに紐付いているためです。
+ウィンドウでは **Google クライアントを設定** から **クライアントファイルを読み込む** を使うか、クライアント ID とシークレットを貼り付けます。クライアントを変更するとサインアウトされます。サインインは、それを発行したクライアントに紐付いているためです。続けて、次のセクションで説明するように `argvus-connect login` でサインインします。
 
 ## サインインとマウント
 
@@ -143,8 +150,9 @@ poll_interval_seconds = 60
 
 ## トラブルシューティング
 
-- **毎週サインアウトされる。** アプリが **Testing** ステータスにあり、Google が 7 日後にトークンを失効させています。`argvus-connect login` で再びサインインするか、Google Cloud コンソールでアプリを公開（**In production**）してください。
-- **「Google hasn't verified this app」の警告。** 自分で作成したアプリでは想定どおりです。個人で使う場合は続行してください。
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied)。ブラウザで選んだ Google アカウントがテストユーザーではありません。**Audience** > **Test users** に追加するか、アプリを公開してから、`argvus-connect login` をもう一度実行してください。
+- **毎週サインアウトされる。** アプリが **Testing** ステータスにあり、Google が 7 日後にサインインを失効させています。`argvus-connect login` で再びサインインするか、アプリを公開（**Audience** > **Publish app**）してください。
+- **「Google hasn't verified this app」の警告。** 自分で作成したアプリでは、本番モードでも想定どおりです。**Advanced** を選び、個人で使う場合は続行してください。
 - **「No keyring service is running」（キーリングサービスが動作していない）。** `gnome-keyring` などの Secret Service プロバイダーをインストールして起動し、再度サインインしてください。キーリングがロックされている場合（「キーリングがロックされています」）は、ロックを解除してからもう一度試してください。
 - **「Files … are still open」（ファイルがまだ開かれている）、またはアンマウント時の「Device or resource busy」。** フォルダー内のファイルをプログラムが使用しています。閉じてからもう一度アンマウントしてください。
 - **マウント時の「is not empty」。** マウントポイントにすでにファイルがあります。そのフォルダーを移動または空にするか、`mount.path` を別のディレクトリに設定してください。

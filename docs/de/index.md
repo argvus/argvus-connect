@@ -38,22 +38,29 @@ Ist `argvus-connect` nicht installiert, beendet sich `argvus connect` und zeigt 
 
 ## Google-Client einrichten
 
-ARGVUS Connect enthält keinen Google-Client. Jeder Benutzer legt einen OAuth-Client in einem eigenen Google-Cloud-Projekt an.
+ARGVUS Connect enthält keinen Google-Client. Jeder Benutzer legt einen OAuth-Client in einem eigenen Google-Cloud-Projekt an, unter **Google Auth Platform**. Änderungen in Google Auth Platform können einige Minuten brauchen, bis sie wirksam werden.
 
-1. Erstelle in der Google-Cloud-Konsole ein Projekt.
-2. Aktiviere für dieses Projekt die **Google Drive API**.
-3. Konfiguriere den **OAuth-Zustimmungsbildschirm**: Wähle **Extern** und füge den Bereich `https://www.googleapis.com/auth/drive.readonly` hinzu.
-4. Solange die App im Status **Testing** ist, füge dein eigenes Google-Konto als **Testnutzer** hinzu. Google läuft bei Apps im Testing-Status Refresh-Tokens nach 7 Tagen ab, daher musst du dich jede Woche neu anmelden, es sei denn, du veröffentlichst die App (**In Produktion**).
-5. `drive.readonly` ist ein eingeschränkter Bereich. Eine nicht von Google geprüfte App zeigt daher die Warnung, dass Google die App nicht verifiziert hat. Für die eigene Nutzung kannst du darüber hinweggehen.
-6. Erstelle eine OAuth-Client-ID vom Typ **Desktopanwendung** (Desktop app).
-7. Lade die JSON-Datei herunter und übergib sie auf einem dieser Wege an ARGVUS Connect:
+1. Öffne die [Google-Cloud-Konsole](https://console.cloud.google.com/) und erstelle ein Projekt oder wähle oben im Projektauswahl-Menü ein vorhandenes Projekt aus.
+2. Aktiviere die Google Drive API: Gehe zu **APIs & Services** > **Library**, suche nach **Google Drive API** und wähle **Enable**.
+3. Öffne **Google Auth Platform**. Hat das Projekt noch keine Konfiguration, wähle **Get started** und fülle aus:
+   - **App information**: ein App-Name (zum Beispiel „ARGVUS Connect“) und deine Support-E-Mail-Adresse;
+   - **Audience**: **External**;
+   - **Contact information**: deine E-Mail-Adresse.
+
+   Akzeptiere die Richtlinie zu Nutzerdaten und wähle **Create**.
+4. Gehe zu **Data Access** > **Add or remove scopes**, füge `https://www.googleapis.com/auth/drive.readonly` hinzu (es wird als Google Drive API, `.../auth/drive.readonly` aufgeführt) und wähle danach **Update** und **Save**. Dies ist ein eingeschränkter Bereich. ARGVUS Connect liest nur Dateien.
+5. Wähle unter **Audience**, wie die App veröffentlicht wird. Es gibt zwei Optionen:
+   - **Testing** (Standard): Wähle unter **Test users** die Option **Add users** und füge das genaue Google-Konto hinzu, mit dem du dich anmelden wirst. Nur aufgeführte Konten können sich anmelden. Google läuft die Anmeldung von Apps im Testing-Status nach 7 Tagen ab, daher musst du dich jede Woche neu anmelden.
+   - **In production**: Wähle **Publish app**. Es werden keine Testnutzer benötigt, und die Anmeldung läuft nicht jede Woche ab. Da Google die App nicht verifiziert hat, zeigt der Browser „Google hasn't verified this app“: Wähle **Advanced**, gehe zur App und erlaube den Zugriff. Für die eigene Nutzung ist keine Verifizierung nötig.
+6. Gehe zu **Clients** > **Create client**, wähle als **Application type** **Desktop app**, vergib einen beliebigen Namen und wähle **Create**. Lade die JSON-Datei des Clients herunter, über die Download-Schaltfläche im Dialog oder später aus der Client-Liste.
+7. Übergib den Client auf einem dieser Wege an ARGVUS Connect:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-Im Fenster verwendest du **Google-Client einrichten** und dann **Client-Datei importieren**, oder du fügst Client-ID und Secret ein. Ein Wechsel des Clients meldet dich ab, weil eine Anmeldung zu dem Client gehört, der sie ausgestellt hat.
+Im Fenster verwendest du **Google-Client einrichten** und dann **Client-Datei importieren**, oder du fügst Client-ID und Secret ein. Ein Wechsel des Clients meldet dich ab, weil eine Anmeldung zu dem Client gehört, der sie ausgestellt hat. Melde dich danach mit `argvus-connect login` an, wie im nächsten Abschnitt beschrieben.
 
 ## Anmelden und einhängen
 
@@ -143,8 +150,9 @@ Das Aktualisierungs-Token steht nicht in dieser Datei. Es wird im Secret-Service
 
 ## Fehlerbehebung
 
-- **Wöchentliche Abmeldung.** Die App ist im Status **Testing**, und Google läuft die Tokens nach 7 Tagen ab. Melde dich mit `argvus-connect login` erneut an oder veröffentliche die App (**In Produktion**) in der Google-Cloud-Konsole.
-- **Hinweis, dass Google die App nicht verifiziert hat.** Erwartet bei einer App, die du selbst angelegt hast. Für die eigene Nutzung kannst du fortfahren.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). Das im Browser gewählte Google-Konto ist kein Testnutzer. Füge es unter **Audience** > **Test users** hinzu oder veröffentliche die App und führe danach `argvus-connect login` erneut aus.
+- **Wöchentliche Abmeldung.** Die App ist im Status **Testing**, und Google läuft die Anmeldung nach 7 Tagen ab. Melde dich mit `argvus-connect login` erneut an oder veröffentliche die App (**Audience** > **Publish app**).
+- **„Google hasn't verified this app“.** Erwartet bei einer App, die du selbst angelegt hast, auch im Produktionsmodus. Wähle **Advanced** und fahre dann für die eigene Nutzung fort.
 - **„No keyring service is running“ (kein Schlüsselbunddienst aktiv).** Installiere und starte `gnome-keyring` oder einen anderen Secret-Service-Anbieter und melde dich dann erneut an. Ist der Schlüsselbund gesperrt („Der Schlüsselbund ist gesperrt“), entsperre ihn und versuche es erneut.
 - **„Files … are still open“ (Dateien noch geöffnet) oder „Device or resource busy“ beim Aushängen.** Ein Programm verwendet eine Datei im Ordner. Schließe sie und hänge erneut aus.
 - **„is not empty“ beim Einhängen.** Der Einhängepunkt enthält bereits Dateien. Verschiebe oder leere diesen Ordner oder setze `mount.path` auf ein anderes Verzeichnis.

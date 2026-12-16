@@ -38,22 +38,29 @@ sudo pacman -S argvus-connect
 
 ## Google ক্লায়েন্ট সেটআপ
 
-ARGVUS Connect-এর সঙ্গে কোনো Google ক্লায়েন্ট আসে না। প্রতিটি ব্যবহারকারী নিজের Google Cloud প্রকল্পে একটি OAuth ক্লায়েন্ট তৈরি করেন।
+ARGVUS Connect-এর সঙ্গে কোনো Google ক্লায়েন্ট আসে না। প্রতিটি ব্যবহারকারী নিজের Google Cloud প্রকল্পে **Google Auth Platform**-এর মাধ্যমে একটি OAuth ক্লায়েন্ট তৈরি করেন। Google Auth Platform-এর পরিবর্তন কার্যকর হতে কয়েক মিনিট লাগতে পারে।
 
-1. Google Cloud কনসোলে একটি প্রকল্প তৈরি করুন।
-2. সেই প্রকল্পে **Google Drive API** চালু করুন।
-3. **OAuth consent screen** কনফিগার করুন: **External** বেছে নিন এবং স্কোপ `https://www.googleapis.com/auth/drive.readonly` যোগ করুন।
-4. অ্যাপ **Testing** অবস্থায় থাকলে নিজের Google অ্যাকাউন্টকে **test user** হিসেবে যোগ করুন। Testing-এ থাকা অ্যাপের রিফ্রেশ টোকেন Google ৭ দিন পর মেয়াদোত্তীর্ণ করে, তাই অ্যাপটি প্রকাশ (**In production**) না করলে প্রতি সপ্তাহে আবার সাইন ইন করতে হবে।
-5. `drive.readonly` একটি সীমিত স্কোপ, তাই Google যাচাই না করা অ্যাপ দেখায় "Google hasn't verified this app" সতর্কতা। নিজের ব্যবহারের জন্য আপনি এটি উপেক্ষা করে এগোতে পারেন।
-6. **Desktop app** ধরনের একটি OAuth ক্লায়েন্ট ID তৈরি করুন।
-7. এর JSON ফাইল ডাউনলোড করুন এবং নিচের যেকোনো উপায়ে ARGVUS Connect-কে দিন:
+1. [Google Cloud কনসোল](https://console.cloud.google.com/)-এ যান এবং একটি প্রকল্প তৈরি করুন, অথবা পৃষ্ঠার উপরের প্রকল্প-নির্বাচক থেকে বিদ্যমান একটি প্রকল্প বেছে নিন।
+2. Google Drive API চালু করুন: **APIs & Services** > **Library**-তে যান, **Google Drive API** খুঁজুন, তারপর **Enable** বেছে নিন।
+3. **Google Auth Platform** খুলুন। প্রকল্পের কোনো কনফিগারেশন না থাকলে **Get started** বেছে নিন এবং পূরণ করুন:
+   - **App information**: একটি অ্যাপের নাম (যেমন "ARGVUS Connect") এবং আপনার সাপোর্ট ইমেইল;
+   - **Audience**: **External**;
+   - **Contact information**: আপনার ইমেইল।
+
+   ব্যবহারকারীর ডেটা নীতি মেনে নিন এবং **Create** বেছে নিন।
+4. **Data Access** > **Add or remove scopes**-এ যান, `https://www.googleapis.com/auth/drive.readonly` যোগ করুন (এটি Google Drive API হিসেবে দেখায়, `.../auth/drive.readonly`), তারপর **Update** ও **Save** বেছে নিন। এটি একটি সীমিত স্কোপ। ARGVUS Connect শুধু ফাইল পড়ে।
+5. **Audience**-এ অ্যাপ প্রকাশের পদ্ধতি বেছে নিন। দুটি বিকল্প আছে:
+   - **Testing** (ডিফল্ট): **Test users**-এর অধীনে **Add users** বেছে নিন এবং যে Google অ্যাকাউন্ট দিয়ে সাইন ইন করবেন তার সঠিক ঠিকানা যোগ করুন। শুধু তালিকাভুক্ত অ্যাকাউন্টই সাইন ইন করতে পারে। Testing-এ থাকা অ্যাপের সাইন-ইন Google ৭ দিন পর মেয়াদোত্তীর্ণ করে, তাই আপনাকে প্রতি সপ্তাহে আবার সাইন ইন করতে হবে।
+   - **In production**: **Publish app** বেছে নিন। টেস্ট ব্যবহারকারীর প্রয়োজন নেই, এবং সাইন-ইন প্রতি সপ্তাহে মেয়াদোত্তীর্ণ হয় না। Google অ্যাপটি যাচাই করেনি, তাই ব্রাউজারে "Google hasn't verified this app" দেখায়: **Advanced** বেছে নিন, অ্যাপে যান এবং প্রবেশাধিকার অনুমোদন করুন। নিজের ব্যবহারের জন্য যাচাই লাগে না।
+6. **Clients** > **Create client**-এ যান, **Application type** হিসেবে **Desktop app** বেছে নিন, যেকোনো নাম দিন, তারপর **Create** বেছে নিন। ক্লায়েন্টের JSON ফাইল ডাউনলোড করুন; ডায়ালগের ডাউনলোড বোতাম বা পরে ক্লায়েন্ট তালিকা থেকে।
+7. নিচের যেকোনো উপায়ে ক্লায়েন্টটি ARGVUS Connect-কে দিন:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-উইন্ডোতে **Set up Google client** এবং তারপর **Import client file** ব্যবহার করুন, অথবা ক্লায়েন্ট ID ও সিক্রেট পেস্ট করুন। ক্লায়েন্ট বদলালে আপনি সাইন আউট হয়ে যাবেন, কারণ একটি সাইন-ইন সেই ক্লায়েন্টের সঙ্গে যুক্ত যে এটি জারি করেছিল।
+উইন্ডোতে **Google ক্লায়েন্ট সেট করুন** এবং তারপর **ক্লায়েন্ট ফাইল আমদানি করুন** ব্যবহার করুন, অথবা ক্লায়েন্ট ID ও সিক্রেট পেস্ট করুন। ক্লায়েন্ট বদলালে আপনি সাইন আউট হয়ে যাবেন, কারণ একটি সাইন-ইন সেই ক্লায়েন্টের সঙ্গে যুক্ত যে এটি জারি করেছিল। এরপর `argvus-connect login` দিয়ে সাইন ইন করুন, পরের অংশে যেভাবে বলা হয়েছে।
 
 ## সাইন ইন ও মাউন্ট
 
@@ -143,8 +150,9 @@ poll_interval_seconds = 60
 
 ## সমস্যা সমাধান
 
-- **প্রতি সপ্তাহে সাইন আউট।** অ্যাপটি **Testing** অবস্থায় আছে, এবং Google ৭ দিন পর টোকেন মেয়াদোত্তীর্ণ করে। `argvus-connect login` দিয়ে আবার সাইন ইন করুন, অথবা Google Cloud কনসোলে অ্যাপটি প্রকাশ (**In production**) করুন।
-- **"Google hasn't verified this app" সতর্কতা।** নিজের তৈরি অ্যাপের ক্ষেত্রে এটি প্রত্যাশিত। নিজের ব্যবহারের জন্য এগিয়ে যান।
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). ব্রাউজারে আপনার নির্বাচিত Google অ্যাকাউন্টটি টেস্ট ব্যবহারকারী নয়। এটি **Audience** > **Test users**-এর অধীনে যোগ করুন, অথবা অ্যাপটি প্রকাশ করুন, তারপর আবার `argvus-connect login` চালান।
+- **প্রতি সপ্তাহে সাইন আউট।** অ্যাপটি **Testing** অবস্থায় আছে, এবং Google সাইন-ইন ৭ দিন পর মেয়াদোত্তীর্ণ করে। `argvus-connect login` দিয়ে আবার সাইন ইন করুন, অথবা অ্যাপটি প্রকাশ করুন (**Audience** > **Publish app**)।
+- **"Google hasn't verified this app".** নিজের তৈরি অ্যাপের ক্ষেত্রে এটি প্রত্যাশিত, প্রোডাকশন মোডেও। **Advanced** বেছে নিন, তারপর নিজের ব্যবহারের জন্য এগিয়ে যান।
 - **"No keyring service is running" (কোনো কীরিং সেবা চলছে না)।** `gnome-keyring` বা অন্য কোনো Secret Service প্রদানকারী ইনস্টল ও চালু করুন, তারপর আবার সাইন ইন করুন। কীরিং লক থাকলে ("কীরিং লক করা আছে") এটি আনলক করে আবার চেষ্টা করুন।
 - **"Files … are still open" (ফাইল এখনও খোলা), অথবা আনমাউন্টের সময় "Device or resource busy"।** কোনো প্রোগ্রাম ফোল্ডারের একটি ফাইল ব্যবহার করছে। সেটি বন্ধ করে আবার আনমাউন্ট করুন।
 - **মাউন্টের সময় "is not empty"।** মাউন্ট পয়েন্টে ইতোমধ্যে ফাইল আছে। ফোল্ডারটি সরান বা খালি করুন, অথবা `mount.path` অন্য ডিরেক্টরিতে সেট করুন।

@@ -38,22 +38,29 @@ When `argvus-connect` is not installed, `argvus connect` stops and shows the ins
 
 ## Set up the Google client
 
-ARGVUS Connect does not ship a Google client. Each user creates an OAuth client in a Google Cloud project of their own.
+ARGVUS Connect does not ship a Google client. Each user creates an OAuth client in a Google Cloud project of their own, in **Google Auth Platform**. Changes in Google Auth Platform can take a few minutes to apply.
 
-1. In the Google Cloud console, create a project.
-2. Enable the **Google Drive API** for that project.
-3. Configure the **OAuth consent screen**: choose **External** and add the scope `https://www.googleapis.com/auth/drive.readonly`.
-4. While the app is in **Testing** status, add your own Google account as a **test user**. Google expires the refresh tokens of apps in Testing after 7 days, so you must sign in again every week, unless you publish the app (**In production**).
-5. `drive.readonly` is a restricted scope, so an app that Google has not verified shows a "Google hasn't verified this app" warning. For your own use, you can continue past it.
-6. Create an OAuth client ID of type **Desktop app**.
-7. Download its JSON file and give it to ARGVUS Connect in one of these ways:
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project, or select an existing one in the project picker at the top of the page.
+2. Enable the Google Drive API: go to **APIs & Services** > **Library**, search for **Google Drive API**, and choose **Enable**.
+3. Open **Google Auth Platform**. If the project has no configuration yet, choose **Get started** and fill in:
+   - **App information**: an app name (for example "ARGVUS Connect") and your support email address;
+   - **Audience**: **External**;
+   - **Contact information**: your email address.
+
+   Accept the user data policy and choose **Create**.
+4. Go to **Data Access** > **Add or remove scopes**, add `https://www.googleapis.com/auth/drive.readonly` (it is listed as Google Drive API, `.../auth/drive.readonly`), then choose **Update** and **Save**. This is a restricted scope. ARGVUS Connect only reads files.
+5. Choose how the app is published in **Audience**. There are two options:
+   - **Testing** (the default): under **Test users**, choose **Add users** and add the exact Google account you will sign in with. Only the listed accounts can sign in. Google expires the sign-in of apps in Testing after 7 days, so you must sign in again every week.
+   - **In production**: choose **Publish app**. No test users are needed, and the sign-in does not expire every week. Google has not verified the app, so the browser shows "Google hasn't verified this app": choose **Advanced**, go to the app, and allow access. Verification is not needed for your own use.
+6. Go to **Clients** > **Create client**, set **Application type** to **Desktop app**, enter any name, and choose **Create**. Download the JSON file of the client, with the download button in the dialog or later from the client list.
+7. Give the client to ARGVUS Connect in one of these ways:
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-In the window, use **Set up Google client** and then **Import client file**, or paste the client ID and secret. Changing the client signs you out, because a sign-in belongs to the client that issued it.
+In the window, use **Set up Google client** and then **Import client file**, or paste the client ID and secret. Changing the client signs you out, because a sign-in belongs to the client that issued it. Then sign in with `argvus-connect login`, as described in the next section.
 
 ## Sign in and mount
 
@@ -143,8 +150,9 @@ The refresh token is not in this file. It is stored in the Secret Service keyrin
 
 ## Troubleshooting
 
-- **Signed out every week.** The app is in **Testing** status, and Google expires its tokens after 7 days. Sign in again with `argvus-connect login`, or publish the app (**In production**) in the Google Cloud console.
-- **"Google hasn't verified this app".** Expected for an app you created yourself. Continue for your own use.
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). The Google account chosen in the browser is not a test user. Add it under **Audience** > **Test users**, or publish the app, then run `argvus-connect login` again.
+- **Signed out every week.** The app is in **Testing** status, and Google expires its sign-in after 7 days. Sign in again with `argvus-connect login`, or publish the app (**Audience** > **Publish app**).
+- **"Google hasn't verified this app".** Expected for an app you created yourself, including in production. Choose **Advanced**, then continue for your own use.
 - **"No keyring service is running".** Install and start `gnome-keyring`, or another Secret Service provider, then sign in again. If the message says the keyring is locked, unlock it and try again.
 - **"Files … are still open", or "Device or resource busy" when unmounting.** A program is using a file in the folder. Close it and unmount again.
 - **"is not empty" when mounting.** The mount point already has files. Move or empty that folder, or set `mount.path` to another directory.

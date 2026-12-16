@@ -38,22 +38,29 @@ sudo pacman -S argvus-connect
 
 ## 设置 Google 客户端
 
-ARGVUS Connect 不附带 Google 客户端。每位用户都需要在自己的 Google Cloud 项目中创建一个 OAuth 客户端。
+ARGVUS Connect 不附带 Google 客户端。每位用户都需要在自己的 Google Cloud 项目中，通过 **Google Auth Platform** 创建一个 OAuth 客户端。Google Auth Platform 中的更改可能需要几分钟才能生效。
 
-1. 在 Google Cloud 控制台中创建一个项目。
-2. 为该项目启用 **Google Drive API**。
-3. 配置 **OAuth 同意屏幕**：选择 **External**（外部），并添加范围 `https://www.googleapis.com/auth/drive.readonly`。
-4. 在应用处于 **Testing**（测试）状态时，将您自己的 Google 账户添加为**测试用户**。Google 会在 7 天后使处于测试状态的应用的刷新令牌过期，因此除非您发布该应用（**In production**，正式版），否则每周都需要重新登录。
-5. `drive.readonly` 是受限范围，因此未经 Google 验证的应用会显示“Google hasn't verified this app”警告。对于个人使用，您可以跳过该警告继续操作。
-6. 创建类型为 **Desktop app**（桌面应用）的 OAuth 客户端 ID。
-7. 下载其 JSON 文件，并通过以下任一方式交给 ARGVUS Connect：
+1. 打开 [Google Cloud 控制台](https://console.cloud.google.com/)，创建一个项目，或在页面顶部的项目选择器中选择现有项目。
+2. 启用 Google Drive API：进入 **APIs & Services** > **Library**，搜索 **Google Drive API**，然后选择 **Enable**。
+3. 打开 **Google Auth Platform**。如果项目还没有配置，请选择 **Get started**，并填写：
+   - **App information**：应用名称（例如 "ARGVUS Connect"）和您的支持邮箱；
+   - **Audience**：**External**；
+   - **Contact information**：您的邮箱地址。
+
+   接受用户数据政策，然后选择 **Create**。
+4. 进入 **Data Access** > **Add or remove scopes**，添加 `https://www.googleapis.com/auth/drive.readonly`（显示为 Google Drive API，`.../auth/drive.readonly`），然后选择 **Update** 和 **Save**。这是受限范围：ARGVUS Connect 只读取文件。
+5. 在 **Audience** 中选择应用的发布方式，有两个选项：
+   - **Testing**（默认）：在 **Test users** 下选择 **Add users**，添加您将用来登录的确切 Google 账户。只有列出的账户可以登录。Google 会在 7 天后使处于 Testing 状态的应用的登录失效，因此您需要每周重新登录。
+   - **In production**：选择 **Publish app**。无需测试用户，登录也不会每周失效。由于 Google 尚未验证该应用，浏览器会显示 "Google hasn't verified this app"：选择 **Advanced**，进入应用并允许访问。仅供个人使用时，无需验证。
+6. 进入 **Clients** > **Create client**，将 **Application type** 设为 **Desktop app**，输入任意名称，然后选择 **Create**。通过对话框中的下载按钮，或稍后在客户端列表中下载客户端的 JSON 文件。
+7. 通过以下任一方式将客户端交给 ARGVUS Connect：
 
 ```bash
 argvus-connect configure --credentials-file ~/Downloads/client_secret_….json
 argvus-connect configure --client-id YOUR_CLIENT_ID --client-secret YOUR_CLIENT_SECRET
 ```
 
-在窗口中，使用 **Set up Google client**，然后选择 **Import client file**，或者直接粘贴客户端 ID 和密钥。更换客户端会让您退出登录，因为登录信息属于签发它的那个客户端。
+在窗口中，使用 **设置 Google 客户端**，然后选择 **导入客户端文件**，或者直接粘贴客户端 ID 和密钥。更换客户端会让您退出登录，因为登录信息属于签发它的那个客户端。然后按下一节所述，使用 `argvus-connect login` 登录。
 
 ## 登录并挂载
 
@@ -143,8 +150,9 @@ poll_interval_seconds = 60
 
 ## 故障排除
 
-- **每周都会退出登录。** 应用处于 **Testing** 状态，Google 会在 7 天后使令牌过期。请使用 `argvus-connect login` 重新登录，或在 Google Cloud 控制台中发布应用（**In production**）。
-- **“Google hasn't verified this app”警告。** 对于您自己创建的应用，这是正常现象。个人使用时可以继续。
+- **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied)。浏览器中选择的 Google 账户不是测试用户。请将其添加到 **Audience** > **Test users**，或发布应用，然后重新运行 `argvus-connect login`。
+- **每周都会退出登录。** 应用处于 **Testing** 状态，Google 会在 7 天后使登录失效。请使用 `argvus-connect login` 重新登录，或发布应用（**Audience** > **Publish app**）。
+- **“Google hasn't verified this app”警告。** 对于您自己创建的应用，这是正常现象，正式版中也是如此。选择 **Advanced**，个人使用时可以继续。
 - **“No keyring service is running”（没有正在运行的密钥环服务）。** 请安装并启动 `gnome-keyring` 或其他 Secret Service 提供程序，然后重新登录。如果密钥环已锁定（“密钥环已锁定”），请先解锁，然后重试。
 - **“Files … are still open”（文件仍处于打开状态），或卸载时出现“Device or resource busy”。** 有程序正在使用文件夹中的某个文件。请关闭该程序，然后再次卸载。
 - **挂载时出现“is not empty”。** 挂载点中已有文件。请移动或清空该文件夹，或将 `mount.path` 设置为其他目录。
