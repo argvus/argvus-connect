@@ -1,0 +1,98 @@
+# Development
+
+Guide for developers who build, test and package ARGVUS Connect (part of the [ARGVUS](https://github.com/argvus) organization).
+
+## Layout
+
+```text
+crates/
+  core/      shared model, configuration file (config.toml), XDG paths, texts
+  google/    Google Drive provider: OAuth loopback flow with PKCE, Drive API v3,
+             refresh token in the Secret Service keyring
+  sync/      remote file index: Catalog -> immutable Tree with stable inodes and
+             valid Linux names; Synchronizer swaps in each new tree
+  cache/     disk cache of file content in fixed-size blocks, keyed by file ID and revision
+  fs/        read-only FUSE3 filesystem, mounted through fusermount3
+  ipc/       D-Bus contract of org.argvus.Connect1
+  daemon/    argvus-connect-daemon: owns org.argvus.Connect1 and the controller
+  client/    logic shared by the interfaces: status view, actions, autostart
+  gtk/       GTK 4 window
+  tui/       terminal interface (Ratatui, ARGVUS shared chrome)
+  main/      the argvus-connect command (window, terminal interface, CLI)
+packaging/
+  archlinux/
+    pkgbuilds/
+      local/   PKGBUILD for local builds (from the working tree)
+      remote/  PKGBUILD for release builds (from a version tag)
+    src/       package-owned files: systemd user unit, D-Bus service, desktop
+               entry, icons and the i18n catalogs (usr/share/argvus/i18n)
+tools/sh/      source archive and makepkg driver (pkgbuild_local.sh)
+```
+
+The package installs `/usr/bin/argvus-connect`, the daemon at `/usr/lib/argvus-connect/argvus-connect-daemon`, the systemd user unit `argvus-connect.service` and the D-Bus activation file `org.argvus.Connect1.service`.
+
+## Requirements
+
+- Arch Linux with `base-devel`, `git`, `make`, `pacman-contrib` and `shellcheck`.
+- The Rust toolchain pinned in `rust-toolchain.toml` (with `clippy` and `rustfmt`).
+- The ARGVUS workspace checked out next to this repository as `../argvus`. The crates `argvus-i18n-core`, `argvus-theme`, `argvus-theme-selector` and `argvus-tui` are path dependencies on `../argvus/crates/...` (see the root `Cargo.toml`).
+- Optional: `cargo-audit`, `cargo-deny`, `cargo-machete` (for `make audit`, `make deny` and `make machete`) and `git-cliff` (for `make changelog`).
+
+```sh
+sudo pacman -S --needed base-devel cargo git make pacman-contrib shellcheck
+```
+
+## Build and check
+
+```sh
+cargo build --workspace --locked   # debug build (make rust-build)
+make release                       # release build after make check
+make check                         # shell lint, rustfmt check, clippy, tests
+```
+
+`.cargo/config.toml` sets `ARGVUS_I18N_DIR` to `packaging/archlinux/src/usr/share/argvus/i18n`, so `cargo run` and `cargo test` read the catalogs of this tree before the package is installed.
+
+Run the window or the terminal interface from the build tree with the same environment:
+
+```sh
+cargo run -p argvus-connect -- status
+```
+
+## Test endpoints
+
+The Google endpoints can be redirected to a local fake server (`crates/google/src/endpoints.rs`):
+
+| Variable | Replaces |
+|---|---|
+| `ARGVUS_CONNECT_GOOGLE_AUTH_URL` | the OAuth authorization URL |
+| `ARGVUS_CONNECT_GOOGLE_TOKEN_URL` | the OAuth token URL |
+| `ARGVUS_CONNECT_GOOGLE_DRIVE_URL` | the Drive API v3 base URL |
+
+Use these variables only for a local fake server. Do not point a real account at one.
+
+## Translations
+
+The user interface strings are in `packaging/archlinux/src/usr/share/argvus/i18n/<locale>/connect.json`, one catalog per locale. `crates/core/tests/catalogs.rs` checks that every locale has every key of the English catalog. Add or change keys in every catalog.
+
+## Documentation
+
+The user documentation is in `docs/<locale>/index.md`, one page per language. Whenever user-visible behavior, configuration, commands or paths change, update every language folder in the same change. Do not create a locale folder without a full translation.
+
+## Packaging
+
+Both PKGBUILDs depend on `dbus`, `fuse3`, `gcc-libs`, `glib2`, `glibc`, `gtk4`, `hicolor-icon-theme` and `xdg-utils`. The optional dependencies are `argvus` and `gnome-keyring`. ARGVUS Connect does not require the ARGVUS desktop.
+
+```sh
+make validate   # skeleton sync check, shellcheck, cargo metadata, makepkg --printsrcinfo for both PKGBUILDs
+make package    # make check, then the package in build/dist/
+make install    # install the local package with pacman
+make clean      # remove build/ and cargo outputs
+```
+
+- `build/artifacts/` keeps the source archive and the `src/` and `pkg/` trees for inspection.
+- `build/cargo-target/` caches Cargo artifacts between runs.
+- The local driver checks the `makedepends` and `checkdepends` with `pacman -T` and never installs them.
+
+## Changelog and release
+
+`CHANGELOG.md` is generated from Conventional Commits with git-cliff (`make changelog`). Pushing a tag `v*` starts `.github/workflows/release.yml`, which builds the package from the `remote` PKGBUILD. Set the version in both PKGBUILDs and in `Cargo.toml` before tagging. Read the workflow file for what it publishes.
