@@ -1,11 +1,11 @@
 ---
 title: ARGVUS Connect
-description: Google Drive sul desktop Linux, montato come cartella di sola lettura tramite FUSE.
+description: Google Drive sul desktop Linux, montato come cartella tramite FUSE, con accesso in lettura e scrittura.
 ---
 
 # ARGVUS Connect
 
-ARGVUS Connect mostra il tuo Google Drive come una cartella sul desktop Linux. La cartella viene montata con FUSE3 ed è di sola lettura: puoi aprire, leggere e copiare file, ma scrivere al suo interno fallisce con `Read-only file system`. Il caricamento di file e la sincronizzazione bidirezionale non fanno parte di questa versione.
+ARGVUS Connect mostra il tuo Google Drive come una cartella sul desktop Linux. La cartella viene montata con FUSE3 e accetta modifiche: puoi aprire e copiare file, copiarne di nuovi, modificare e sovrascrivere file, creare cartelle, rinominare e spostare file e cartelle, ed eliminarli. Le modifiche vanno direttamente su Google Drive. L’eliminazione invia l’elemento nel cestino di Google Drive. Non c’è una copia offline né una sincronizzazione bidirezionale: le modifiche fatte altrove compaiono nella cartella dopo il controllo periodico.
 
 ARGVUS Connect è un progetto indipendente e facoltativo. Non richiede il desktop ARGVUS, ma funziona con esso: quando `argvus` è installato, `argvus connect` lo avvia e segue il tema e la lingua di ARGVUS.
 
@@ -18,9 +18,13 @@ argvus connect status           # same command through the ARGVUS CLI
 
 ## Limitazioni
 
-- La cartella è di sola lettura. Caricamenti, modifiche, eliminazioni e nuove cartelle non sono supportati.
 - Google Foto non è supportato. Dal 31 marzo 2025, l’API Google Photos Library dà accesso solo ai contenuti creati dall’applicazione stessa, quindi non è possibile montare un’intera libreria di foto.
-- Documenti, Fogli e Presentazioni Google compaiono come file di collegamento che si aprono nel browser (vedi la sezione sulla cartella più sotto).
+- Documenti, Fogli e Presentazioni Google compaiono come file di collegamento che si aprono nel browser (vedi la sezione sulla cartella più sotto). Possono essere rinominati, spostati ed eliminati nel cestino, ma il loro contenuto non può essere modificato attraverso la cartella.
+- Un programma che riscrive byte già inviati a Google Drive, in un file di oltre 8 MiB scritto in sequenza, riceve un errore di I/O.
+- `fsync` non forza il caricamento. Il caricamento avviene quando il programma chiude il file.
+- Le modifiche di permessi e proprietario (`chmod`, `chown`) hanno successo ma vengono ignorate, perché Google Drive non le conserva.
+- Se la cartella viene smontata mentre un file è ancora in scrittura, si perdono le ultime modifiche di quel file.
+- Non c’è accesso offline alle modifiche né sincronizzazione bidirezionale.
 
 ## Pacchetti
 
@@ -48,7 +52,7 @@ ARGVUS Connect non include un client Google. Ogni utente crea un client OAuth ne
    - **Contact information**: la tua email.
 
    Accetta la politica sui dati utente e scegli **Create**.
-4. Vai su **Data Access** > **Add or remove scopes**, aggiungi `https://www.googleapis.com/auth/drive.readonly` (compare come Google Drive API, `.../auth/drive.readonly`), poi scegli **Update** e **Save**. È un ambito con restrizioni: ARGVUS Connect legge solo i file.
+4. Vai su **Data Access** > **Add or remove scopes**, aggiungi `https://www.googleapis.com/auth/drive` (compare come Google Drive API, `.../auth/drive`), poi scegli **Update** e **Save**. È un ambito con restrizioni. Dà ad ARGVUS Connect accesso in lettura e scrittura ai file del tuo Google Drive. Se nell’elenco c’è già `https://www.googleapis.com/auth/drive.readonly`, puoi lasciarlo; l’ambito completo è quello che consente le modifiche.
 5. Scegli in **Audience** come pubblicare l’app. Due opzioni:
    - **Testing** (predefinita): in **Test users** scegli **Add users** e aggiungi l’account Google esatto con cui accederai. Possono accedere solo gli account elencati. Google fa scadere l’accesso delle app in Testing dopo 7 giorni, quindi dovrai accedere di nuovo ogni settimana.
    - **In production**: scegli **Publish app**. Non servono utenti di prova e l’accesso non scade ogni settimana. Poiché Google non ha verificato l’app, il browser mostra «Google hasn't verified this app»: scegli **Advanced**, vai all’app e consenti l’accesso. La verifica non è necessaria per uso personale.
@@ -77,13 +81,24 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
+Gli account che hanno effettuato l’accesso prima del supporto alla scrittura hanno solo l’accesso in lettura. La cartella resta di sola lettura, e `argvus-connect status` mostra la riga Accesso con «Sola lettura: accedi di nuovo e consenti di modificare i tuoi file». La finestra e l’interfaccia terminale offrono di nuovo **Accedi**. Aggiungi l’ambito `https://www.googleapis.com/auth/drive` in **Data Access** (passo 4 sopra), poi accedi di nuovo per abilitare la scrittura.
+
 ## La cartella
 
 - Il punto di montaggio predefinito è `~/Google Drive`. Imposta `mount.path` nella configurazione per usare un altro percorso assoluto. La cartella viene creata se non esiste. Una directory non vuota viene rifiutata, perché i file al suo interno resterebbero nascosti.
-- Scrivere nella cartella fallisce con `Read-only file system`.
 - Documenti, Fogli, Presentazioni e altri file nativi di Google compaiono come file di collegamento `.desktop`, per esempio `Piano.desktop`. Aprendone uno, il documento si apre nel browser. I file nativi senza collegamento web e i file nel cestino non vengono mostrati.
 - Una `/` nel nome di un file viene mostrata come `／` (barra a larghezza piena). Quando due voci della stessa cartella hanno lo stesso nome, la seconda riceve un numero: `rapporto (2).pdf`, oppure `Foto (2)` per una cartella o per un nome senza estensione. I numeri restano uguali dopo i riavvii.
 - Le modifiche su Google Drive vengono controllate ogni 60 secondi per impostazione predefinita. **Cerca modifiche** nella finestra o nell’interfaccia terminale, oppure `argvus-connect sync`, controlla subito.
+
+### Scrivere nella cartella
+
+- Puoi creare cartelle, copiare nuovi file nella cartella, sovrascrivere o modificare file esistenti, rinominare e spostare file e cartelle (anche tra cartelle diverse), ed eliminare file e cartelle vuote.
+- L’eliminazione invia l’elemento nel **cestino di Google Drive**, da cui può essere recuperato. Rinominare un file sopra un file esistente sposta il file sostituito nel cestino.
+- Una cartella che non è vuota non può essere rimossa. Il programma riceve `Directory not empty`; svuota prima la cartella.
+- I caricamenti non vengono conservati come copia locale. Un file scritto dall’inizio alla fine (per esempio con `cp`, `rsync` o un gestore di file) viene inviato a Google Drive in parti da 8 MiB mentre viene scritto, usando solo la memoria; i file fino a 8 MiB restano in memoria fino alla chiusura. Solo quando un programma scrive fuori ordine o modifica sul posto un file esistente, il contenuto viene conservato in un file temporaneo anonimo, in `~/.cache/argvus/connect/uploads`, finché il caricamento non termina. Il file non ha un nome ed è rimosso automaticamente, anche dopo un arresto anomalo.
+- Il caricamento è completato quando il programma chiude il file. Gli errori vengono segnalati al programma alla chiusura: uno spazio di Google Drive pieno dà `No space left on device`, e un permesso perso dà `Permission denied`.
+- Lo spazio libero mostrato da `df` e dai gestori di file è la quota di archiviazione di Google Drive.
+- Se Google Drive rifiuta una modifica, lo stato mostra il problema «Una modifica nella cartella non ha raggiunto Google Drive: …», con il motivo.
 
 ## Interfacce
 
@@ -92,7 +107,7 @@ argvus-connect unmount
 | `argvus-connect` | Apre la finestra GTK quando è disponibile uno schermo. Altrimenti apre l’interfaccia terminale. |
 | `argvus-connect --gui` | Apre la finestra GTK. La finestra si apre a `1380 × 840`, la dimensione del Centro di Controllo di ARGVUS; in ARGVUS è flottante e centrata sullo schermo. |
 | `argvus-connect --tui` | Apre l’interfaccia terminale. Se avviata fuori da un terminale, ne apre uno tramite `argvus tui-terminal` quando ARGVUS è installato. |
-| `argvus-connect status [--json]` | Mostra account, montaggio, aggiornamenti e cache. `--json` stampa lo stato in JSON. |
+| `argvus-connect status [--json]` | Mostra account, montaggio, accesso, aggiornamenti e cache. `--json` stampa lo stato in JSON. |
 | `argvus-connect configure` | Imposta il client Google (`--client-id` con `--client-secret`, oppure `--credentials-file`). |
 | `argvus-connect login` | Accede a Google Drive e attende il risultato. |
 | `argvus-connect logout` | Esce dall’account. |
@@ -102,7 +117,7 @@ argvus-connect unmount
 
 `--gui` e `--tui` non possono essere usati insieme. Gli stessi comandi sono disponibili come `argvus connect`, con gli stessi argomenti, per esempio `argvus connect --tui` o `argvus connect sync`.
 
-La finestra e l’interfaccia terminale mostrano lo stesso stato e offrono le stesse azioni.
+La finestra e l’interfaccia terminale mostrano lo stesso stato e offrono le stesse azioni. Lo stato comprende una riga **Accesso** con uno di questi valori: «Lettura e scrittura», «Sola lettura», oppure «Sola lettura: accedi di nuovo e consenti di modificare i tuoi file».
 
 ## Avvio con la sessione
 
@@ -111,10 +126,10 @@ La finestra e l’interfaccia terminale offrono **Avvia con la sessione**, che a
 ## Uscita, smontaggio e cache
 
 - **Esci** smonta la cartella, rimuove l’accesso salvato dal portachiavi e svuota la cache e lo snapshot dell’indice. ARGVUS Connect non chiede a Google di revocare l’autorizzazione.
-- **Smonta** rimuove la cartella dal gestore dei file. I file restano su Google Drive. Se un file della cartella è aperto, la cartella viene staccata subito e il file aperto continua a essere letto fino alla sua chiusura. Se la cartella è ancora al suo posto, lo smontaggio segnala che ci sono file aperti: chiudili e smonta di nuovo.
+- **Smonta** rimuove la cartella dal gestore dei file. I file restano su Google Drive. Se un file della cartella è aperto, la cartella viene staccata subito e il file aperto continua a essere letto fino alla sua chiusura. Se la cartella è ancora al suo posto, lo smontaggio segnala che ci sono file aperti: chiudili e smonta di nuovo. Un file ancora in scrittura perde le ultime modifiche allo smontaggio.
 - **Svuota cache** elimina le copie scaricate. Vengono riscaricate quando vengono aperte.
 
-La cache e lo snapshot dell’indice sono in `$XDG_CACHE_HOME/argvus/connect` (predefinito `~/.cache/argvus/connect`). La cache conserva fino a `cache.limit_mib` MiB di blocchi di file.
+La cache e lo snapshot dell’indice sono in `$XDG_CACHE_HOME/argvus/connect` (predefinito `~/.cache/argvus/connect`). La cache conserva fino a `cache.limit_mib` MiB di blocchi di file. I caricamenti in corso che richiedono un file temporaneo sono conservati nella sottocartella `uploads` della stessa directory.
 
 ## Configurazione
 
@@ -130,6 +145,7 @@ client_secret = "YOUR_CLIENT_SECRET"
 [mount]
 # path = "/home/you/Google Drive"   # empty: ~/Google Drive
 automount = true
+read_only = false
 
 [cache]
 limit_mib = 2048
@@ -143,6 +159,7 @@ poll_interval_seconds = 60
 | `google.client_id`, `google.client_secret` | vuoto | Il tuo client OAuth (App desktop). |
 | `mount.path` | `~/Google Drive` | Punto di montaggio. Deve essere un percorso assoluto. |
 | `mount.automount` | `true` | Monta il drive quando il servizio parte con un account connesso. |
+| `mount.read_only` | `false` | `true` mantiene la cartella di sola lettura, anche se l’account ha il permesso di scrittura. |
 | `cache.limit_mib` | `2048` | Spazio su disco per i blocchi di file scaricati, in MiB. Il minimo è 64. |
 | `sync.poll_interval_seconds` | `60` | Secondi tra due controlli delle modifiche remote. Il minimo è 15. |
 
@@ -153,7 +170,12 @@ Il token di aggiornamento non è in questo file. È conservato nel portachiavi S
 - **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). L’account Google scelto nel browser non è un utente di prova. Aggiungilo in **Audience** > **Test users**, oppure pubblica l’app, poi esegui di nuovo `argvus-connect login`.
 - **Disconnessione ogni settimana.** L’app è nello stato **Testing** (test), e Google fa scadere l’accesso dopo 7 giorni. Accedi di nuovo con `argvus-connect login`, oppure pubblica l’app (**Audience** > **Publish app**).
 - **Avviso «Google hasn't verified this app».** Previsto per un’app creata da te, anche in produzione. Scegli **Advanced**, poi prosegui per uso personale.
-- **«No keyring service is running» (nessun servizio portachiavi in esecuzione).** Installa e avvia `gnome-keyring` o un altro fornitore Secret Service, poi accedi di nuovo. Se il portachiavi è bloccato («Il portachiavi è bloccato»), sbloccalo e riprova.
+- **La scrittura fallisce con «Read-only file system».** L’account è stato connesso solo con permesso di lettura, oppure `mount.read_only` vale `true`. Accedi di nuovo con `argvus-connect login` e consenti la modifica dei tuoi file, oppure imposta `read_only = false` nella sezione `[mount]`. `argvus-connect status` mostra la riga Accesso.
+- **La cartella è vuota in tutti i programmi** (Nautilus, yazi, superfile, `ls`). Il servizio non è montato. Di solito non è configurato (lo stato dice «Nessun client Google configurato», oppure manca `~/.config/argvus/connect/config.toml`) oppure non hai effettuato l’accesso. Esegui `argvus-connect status`. Configura il client con `argvus-connect configure --credentials-file <file>`, poi esegui `argvus-connect login`. I gestori di file da terminale come yazi e superfile lavorano con la cartella come con qualsiasi altra directory.
+- **«No space left on device» durante copia o salvataggio.** Lo spazio di Google Drive è esaurito. Libera spazio in Google Drive o svuota il cestino, poi copia di nuovo il file.
+- **«Permission denied» durante la scrittura.** L’accesso non consente più le modifiche. Esegui di nuovo `argvus-connect login`.
+- **«A change in the folder did not reach Google Drive: …» (una modifica nella cartella non ha raggiunto Google Drive).** Google Drive ha rifiutato una modifica fatta nella cartella. Il messaggio indica il motivo. Correggilo e ripeti la modifica.
+- **«Directory not empty» durante la rimozione di una cartella.** Solo le cartelle vuote possono essere rimosse. Rimuovi prima i file che contiene.
 - **«Files … are still open» (ci sono ancora file aperti), o «Device or resource busy» durante lo smontaggio.** Un programma sta usando un file della cartella. Chiudilo e smonta di nuovo.
 - **«is not empty» durante il montaggio.** Il punto di montaggio contiene già dei file. Sposta o svuota quella cartella, oppure imposta `mount.path` su un’altra directory.
 - **«Google Drive cannot be reached» (Google Drive non raggiungibile).** Controlla la connessione di rete, poi esegui `argvus-connect sync`.

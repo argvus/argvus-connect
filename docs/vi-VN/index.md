@@ -1,11 +1,11 @@
 ---
 title: ARGVUS Connect
-description: Google Drive trên máy tính Linux, được gắn như một thư mục chỉ đọc qua FUSE.
+description: Google Drive trên máy tính Linux, được gắn như một thư mục đọc và ghi qua FUSE.
 ---
 
 # ARGVUS Connect
 
-ARGVUS Connect hiển thị Google Drive của bạn như một thư mục trên máy tính Linux. Thư mục được gắn bằng FUSE3 và chỉ đọc: bạn có thể mở, đọc và sao chép tệp từ đó, nhưng ghi vào đó sẽ thất bại với lỗi `Read-only file system`. Phiên bản này không bao gồm tải tệp lên và đồng bộ hai chiều.
+ARGVUS Connect hiển thị Google Drive của bạn như một thư mục trên máy tính Linux. Thư mục được gắn bằng FUSE3 và chấp nhận thay đổi: bạn có thể mở và sao chép tệp từ đó, sao chép tệp mới vào đó, chỉnh sửa và ghi đè tệp, tạo thư mục, đổi tên và di chuyển tệp hoặc thư mục, và xóa chúng. Thay đổi được gửi trực tiếp đến Google Drive. Xóa sẽ chuyển mục vào thùng rác của Google Drive. Không có bản sao ngoại tuyến hay đồng bộ hai chiều: thay đổi thực hiện ở nơi khác sẽ xuất hiện trong thư mục sau lần kiểm tra định kỳ.
 
 ARGVUS Connect là một dự án độc lập và tùy chọn. Nó không cần máy tính ARGVUS, nhưng hoạt động tốt cùng với nó: khi `argvus` được cài đặt, lệnh `argvus connect` sẽ khởi chạy ARGVUS Connect và ứng dụng này theo chủ đề và ngôn ngữ của ARGVUS.
 
@@ -18,9 +18,13 @@ argvus connect status           # same command through the ARGVUS CLI
 
 ## Giới hạn
 
-- Thư mục chỉ đọc. Không hỗ trợ tải lên, chỉnh sửa, xóa hay tạo thư mục mới.
 - Không hỗ trợ Google Ảnh. Từ ngày 31 tháng 3 năm 2025, Google Photos Library API chỉ cho phép truy cập vào các phương tiện do chính ứng dụng tạo ra, nên không thể gắn toàn bộ thư viện ảnh.
-- Tài liệu, Trang tính và Bản trình bày của Google xuất hiện dưới dạng tệp liên kết, mở trong trình duyệt (xem phần về thư mục bên dưới).
+- Tài liệu, Trang tính và Bản trình bày của Google xuất hiện dưới dạng tệp liên kết, mở trong trình duyệt (xem phần về thư mục bên dưới). Chúng có thể đổi tên, di chuyển và xóa vào thùng rác, nhưng nội dung không thể chỉnh sửa qua thư mục.
+- Một chương trình ghi đè lên các byte đã gửi đến Google Drive, trong tệp lớn hơn 8 MiB được ghi tuần tự, sẽ nhận lỗi I/O.
+- `fsync` không buộc tải lên. Việc tải lên diễn ra khi chương trình đóng tệp.
+- Thay đổi quyền và chủ sở hữu (`chmod`, `chown`) vẫn thành công nhưng bị bỏ qua, vì Google Drive không lưu chúng.
+- Nếu thư mục bị gỡ trong khi một tệp vẫn đang được ghi, các thay đổi cuối cùng của tệp đó sẽ bị mất.
+- Không có truy cập ngoại tuyến tới các thay đổi và không có đồng bộ hai chiều.
 
 ## Gói
 
@@ -48,7 +52,7 @@ ARGVUS Connect không đi kèm ứng dụng khách Google. Mỗi người dùng 
    - **Contact information**: email của bạn.
 
    Chấp nhận chính sách dữ liệu người dùng rồi chọn **Create**.
-4. Vào **Data Access** > **Add or remove scopes**, thêm `https://www.googleapis.com/auth/drive.readonly` (hiển thị là Google Drive API, `.../auth/drive.readonly`), rồi chọn **Update** và **Save**. Đây là phạm vi bị hạn chế: ARGVUS Connect chỉ đọc tệp.
+4. Vào **Data Access** > **Add or remove scopes**, thêm `https://www.googleapis.com/auth/drive` (hiển thị là Google Drive API, `.../auth/drive`), rồi chọn **Update** và **Save**. Đây là phạm vi bị hạn chế. Phạm vi này cho phép ARGVUS Connect đọc và ghi các tệp trong Google Drive của bạn. Nếu danh sách đã có `https://www.googleapis.com/auth/drive.readonly`, bạn có thể giữ nguyên; chính phạm vi đầy đủ mới cho phép thay đổi.
 5. Chọn trong **Audience** cách xuất bản ứng dụng. Có hai tùy chọn:
    - **Testing** (mặc định): trong **Test users**, chọn **Add users** và thêm đúng tài khoản Google bạn sẽ đăng nhập. Chỉ các tài khoản được liệt kê mới đăng nhập được. Google làm hết hạn đăng nhập của ứng dụng ở trạng thái Testing sau 7 ngày, nên bạn phải đăng nhập lại mỗi tuần.
    - **In production**: chọn **Publish app**. Không cần người dùng thử nghiệm, và đăng nhập không hết hạn hằng tuần. Vì Google chưa xác minh ứng dụng, trình duyệt hiển thị "Google hasn't verified this app": chọn **Advanced**, vào ứng dụng và cho phép truy cập. Việc xác minh không cần thiết cho mục đích sử dụng cá nhân.
@@ -77,13 +81,24 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
+Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quyền đọc. Thư mục vẫn chỉ đọc, và `argvus-connect status` hiển thị dòng Quyền truy cập là "Chỉ đọc: đăng nhập lại và cho phép thay đổi tệp của bạn". Cửa sổ và giao diện terminal sẽ lại hiển thị **Sign in**. Thêm phạm vi `https://www.googleapis.com/auth/drive` trong **Data Access** (bước 4 ở trên), rồi đăng nhập lại để bật tính năng ghi.
+
 ## Thư mục
 
 - Điểm gắn mặc định là `~/Google Drive`. Đặt `mount.path` trong cấu hình để dùng một đường dẫn tuyệt đối khác. Thư mục được tạo nếu chưa có. Thư mục không rỗng sẽ bị từ chối, vì các tệp bên trong sẽ bị ẩn.
-- Ghi vào thư mục sẽ thất bại với lỗi `Read-only file system`.
 - Tài liệu, Trang tính, Bản trình bày và các tệp gốc khác của Google xuất hiện dưới dạng tệp liên kết `.desktop`, ví dụ `Plan.desktop`. Mở một tệp sẽ mở tài liệu trong trình duyệt. Các tệp gốc không có liên kết web và các tệp trong thùng rác sẽ không được hiển thị.
 - Dấu `/` trong tên tệp được hiển thị thành `／` (dấu gạch chéo toàn chiều rộng). Khi hai mục trong cùng một thư mục có cùng tên, mục thứ hai sẽ có số: `báo cáo (2).pdf`, hoặc `Photos (2)` đối với thư mục hoặc tên không có phần mở rộng. Các số giữ nguyên sau khi khởi động lại.
 - Thay đổi trên Google Drive được kiểm tra mỗi 60 giây theo mặc định. **Check for changes** trong cửa sổ hoặc giao diện terminal, hoặc `argvus-connect sync`, sẽ kiểm tra ngay.
+
+### Ghi vào thư mục
+
+- Bạn có thể tạo thư mục, sao chép tệp mới vào thư mục, ghi đè hoặc chỉnh sửa tệp hiện có, đổi tên và di chuyển tệp hoặc thư mục (kể cả giữa các thư mục), và xóa tệp cùng thư mục rỗng.
+- Xóa sẽ chuyển mục vào **thùng rác của Google Drive**, nơi có thể khôi phục. Đổi tên một tệp sang tên của tệp đã có sẽ chuyển tệp bị thay thế vào thùng rác.
+- Thư mục không rỗng không thể gỡ bỏ. Chương trình nhận `Directory not empty`; hãy làm rỗng thư mục trước.
+- Các bản tải lên không được giữ như bản sao cục bộ. Tệp được ghi từ đầu đến cuối (ví dụ bằng `cp`, `rsync` hoặc trình quản lý tệp) được gửi đến Google Drive theo từng phần 8 MiB trong khi đang ghi, chỉ dùng bộ nhớ; tệp đến 8 MiB ở lại trong bộ nhớ cho đến khi đóng. Chỉ khi một chương trình ghi không theo thứ tự hoặc chỉnh sửa tệp hiện có tại chỗ, nội dung mới được giữ trong một tệp tạm vô danh, tại `~/.cache/argvus/connect/uploads`, cho đến khi tải lên xong. Tệp này không có tên và được tự động xóa, kể cả sau khi hệ thống gặp sự cố.
+- Việc tải lên hoàn tất khi chương trình đóng tệp. Lỗi được báo cho chương trình khi đóng: nếu dung lượng lưu trữ Google Drive đã đầy sẽ có `No space left on device`, còn nếu mất quyền sẽ có `Permission denied`.
+- Dung lượng trống do `df` và trình quản lý tệp hiển thị là hạn mức lưu trữ của Google Drive.
+- Nếu Google Drive từ chối một thay đổi, trạng thái sẽ hiển thị sự cố "Một thay đổi trong thư mục chưa tới được Google Drive: …" kèm lý do.
 
 ## Giao diện
 
@@ -92,7 +107,7 @@ argvus-connect unmount
 | `argvus-connect` | Mở cửa sổ GTK khi có màn hình. Nếu không, mở giao diện terminal. |
 | `argvus-connect --gui` | Mở cửa sổ GTK. Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. |
 | `argvus-connect --tui` | Mở giao diện terminal. Khi khởi chạy bên ngoài terminal, lệnh mở một cửa sổ terminal qua `argvus tui-terminal` nếu ARGVUS đã được cài đặt. |
-| `argvus-connect status [--json]` | Hiển thị tài khoản, việc gắn, cập nhật và bộ nhớ đệm. `--json` in trạng thái dưới dạng JSON. |
+| `argvus-connect status [--json]` | Hiển thị tài khoản, việc gắn, quyền truy cập, cập nhật và bộ nhớ đệm. `--json` in trạng thái dưới dạng JSON. |
 | `argvus-connect configure` | Đặt ứng dụng khách Google (`--client-id` cùng `--client-secret`, hoặc `--credentials-file`). |
 | `argvus-connect login` | Đăng nhập Google Drive và chờ kết quả. |
 | `argvus-connect logout` | Đăng xuất. |
@@ -102,7 +117,7 @@ argvus-connect unmount
 
 `--gui` và `--tui` không thể dùng cùng nhau. Các lệnh tương tự cũng có sẵn dưới dạng `argvus connect` với cùng đối số, ví dụ `argvus connect --tui` hoặc `argvus connect sync`.
 
-Cửa sổ và giao diện terminal hiển thị cùng trạng thái và cung cấp cùng các thao tác.
+Cửa sổ và giao diện terminal hiển thị cùng trạng thái và cung cấp cùng các thao tác. Trạng thái có dòng **Quyền truy cập** với một trong các giá trị: "Đọc và ghi", "Chỉ đọc", hoặc "Chỉ đọc: đăng nhập lại và cho phép thay đổi tệp của bạn".
 
 ## Khởi động cùng phiên
 
@@ -111,10 +126,10 @@ Cửa sổ và giao diện terminal cung cấp **Start with the session**, lện
 ## Đăng xuất, gỡ và bộ nhớ đệm
 
 - **Sign out** gỡ thư mục, xóa thông tin đăng nhập đã lưu trong bộ khóa, và xóa bộ nhớ đệm cùng bản chụp chỉ mục. ARGVUS Connect không yêu cầu Google thu hồi ủy quyền.
-- **Unmount** gỡ thư mục khỏi trình quản lý tệp. Các tệp vẫn nằm trên Google Drive. Nếu một tệp trong thư mục đang mở, thư mục được tách ra ngay lập tức và tệp đang mở vẫn đọc được cho đến khi đóng. Nếu thư mục vẫn còn ở vị trí cũ, việc gỡ sẽ báo rằng các tệp còn đang mở: hãy đóng chúng rồi gỡ lại.
+- **Unmount** gỡ thư mục khỏi trình quản lý tệp. Các tệp vẫn nằm trên Google Drive. Nếu một tệp trong thư mục đang mở, thư mục được tách ra ngay lập tức và tệp đang mở vẫn đọc được cho đến khi đóng. Nếu thư mục vẫn còn ở vị trí cũ, việc gỡ sẽ báo rằng các tệp còn đang mở: hãy đóng chúng rồi gỡ lại. Một tệp đang được ghi sẽ mất các thay đổi cuối cùng khi thư mục bị gỡ.
 - **Clear cache** xóa các bản sao đã tải xuống. Chúng sẽ được tải lại khi mở.
 
-Bộ nhớ đệm và bản chụp chỉ mục được lưu trong `$XDG_CACHE_HOME/argvus/connect` (mặc định `~/.cache/argvus/connect`). Bộ nhớ đệm giữ tối đa `cache.limit_mib` MiB khối tệp.
+Bộ nhớ đệm và bản chụp chỉ mục được lưu trong `$XDG_CACHE_HOME/argvus/connect` (mặc định `~/.cache/argvus/connect`). Bộ nhớ đệm giữ tối đa `cache.limit_mib` MiB khối tệp. Các bản tải lên đang thực hiện cần tệp tạm được giữ trong thư mục con `uploads` của cùng thư mục đó.
 
 ## Cấu hình
 
@@ -130,6 +145,7 @@ client_secret = "YOUR_CLIENT_SECRET"
 [mount]
 # path = "/home/you/Google Drive"   # empty: ~/Google Drive
 automount = true
+read_only = false
 
 [cache]
 limit_mib = 2048
@@ -143,6 +159,7 @@ poll_interval_seconds = 60
 | `google.client_id`, `google.client_secret` | trống | Ứng dụng khách OAuth của bạn (Desktop app). |
 | `mount.path` | `~/Google Drive` | Điểm gắn. Phải là đường dẫn tuyệt đối. |
 | `mount.automount` | `true` | Gắn ổ khi dịch vụ khởi động với một tài khoản đã đăng nhập. |
+| `mount.read_only` | `false` | `true` giữ thư mục ở chế độ chỉ đọc, ngay cả khi tài khoản có quyền ghi. |
 | `cache.limit_mib` | `2048` | Dung lượng đĩa cho các khối tệp đã tải xuống, tính bằng MiB. Tối thiểu 64. |
 | `sync.poll_interval_seconds` | `60` | Số giây giữa các lần kiểm tra thay đổi từ xa. Tối thiểu 15. |
 
@@ -153,7 +170,12 @@ Mã làm mới không nằm trong tệp này. Nó được lưu trong bộ khóa
 - **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). Tài khoản Google được chọn trong trình duyệt không phải người dùng thử nghiệm. Thêm tài khoản đó trong **Audience** > **Test users**, hoặc xuất bản ứng dụng, rồi chạy lại `argvus-connect login`.
 - **Đăng xuất mỗi tuần.** Ứng dụng ở trạng thái **Testing**, và Google làm hết hạn đăng nhập sau 7 ngày. Đăng nhập lại bằng `argvus-connect login`, hoặc xuất bản ứng dụng (**Audience** > **Publish app**).
 - **Cảnh báo "Google hasn't verified this app".** Điều này là bình thường với ứng dụng do bạn tự tạo, kể cả ở chế độ In production. Chọn **Advanced** rồi tiếp tục để sử dụng cá nhân.
-- **"No keyring service is running" (không có dịch vụ bộ khóa nào đang chạy).** Cài đặt và khởi động `gnome-keyring` hoặc một nhà cung cấp Secret Service khác, rồi đăng nhập lại. Nếu bộ khóa bị khóa ("Chùm khóa đang bị khóa"), hãy mở khóa và thử lại.
+- **Ghi thất bại với "Read-only file system".** Tài khoản đã đăng nhập với quyền chỉ đọc, hoặc `mount.read_only` là `true`. Đăng nhập lại bằng `argvus-connect login` và cho phép thay đổi tệp của bạn, hoặc đặt `read_only = false` trong mục `[mount]`. `argvus-connect status` hiển thị dòng Quyền truy cập.
+- **Thư mục trống trong mọi chương trình** (Nautilus, yazi, superfile, `ls`). Dịch vụ chưa được gắn. Thường là chưa được cấu hình (trạng thái ghi "Chưa thiết lập ứng dụng khách Google", hoặc thiếu `~/.config/argvus/connect/config.toml`) hoặc chưa đăng nhập. Chạy `argvus-connect status`. Cấu hình ứng dụng khách bằng `argvus-connect configure --credentials-file <tệp>`, rồi chạy `argvus-connect login`. Các trình quản lý tệp dạng terminal như yazi và superfile làm việc với thư mục như với bất kỳ thư mục nào khác.
+- **"No space left on device" khi sao chép hoặc lưu.** Dung lượng lưu trữ Google Drive đã đầy. Hãy giải phóng dung lượng trong Google Drive hoặc làm rỗng thùng rác, rồi sao chép lại tệp.
+- **"Permission denied" khi ghi.** Đăng nhập không còn cho phép thay đổi. Chạy lại `argvus-connect login`.
+- **"A change in the folder did not reach Google Drive: …" (một thay đổi trong thư mục chưa tới được Google Drive).** Google Drive đã từ chối một thay đổi thực hiện trong thư mục. Thông báo nêu lý do. Hãy khắc phục rồi thực hiện lại thay đổi.
+- **"Directory not empty" khi gỡ một thư mục.** Chỉ có thể gỡ thư mục rỗng. Hãy xóa các tệp bên trong trước.
 - **"Files … are still open" (vẫn còn tệp đang mở), hoặc "Device or resource busy" khi gỡ.** Một chương trình đang dùng một tệp trong thư mục. Hãy đóng nó rồi gỡ lại.
 - **"is not empty" khi gắn.** Điểm gắn đã có tệp. Hãy di chuyển hoặc làm rỗng thư mục đó, hoặc đặt `mount.path` sang một thư mục khác.
 - **"Google Drive cannot be reached" (không thể kết nối tới Google Drive).** Kiểm tra kết nối mạng, sau đó chạy `argvus-connect sync`.

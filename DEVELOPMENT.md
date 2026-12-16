@@ -12,7 +12,7 @@ crates/
   sync/      remote file index: Catalog -> immutable Tree with stable inodes and
              valid Linux names; Synchronizer swaps in each new tree
   cache/     disk cache of file content in fixed-size blocks, keyed by file ID and revision
-  fs/        read-only FUSE3 filesystem, mounted through fusermount3
+  fs/        FUSE3 filesystem (reads and writes), mounted through fusermount3
   ipc/       D-Bus contract of org.argvus.Connect1
   daemon/    argvus-connect-daemon: owns org.argvus.Connect1 and the controller
   client/    logic shared by the interfaces: status view, actions, autostart
@@ -67,6 +67,7 @@ The Google endpoints can be redirected to a local fake server (`crates/google/sr
 | `ARGVUS_CONNECT_GOOGLE_AUTH_URL` | the OAuth authorization URL |
 | `ARGVUS_CONNECT_GOOGLE_TOKEN_URL` | the OAuth token URL |
 | `ARGVUS_CONNECT_GOOGLE_DRIVE_URL` | the Drive API v3 base URL |
+| `ARGVUS_CONNECT_GOOGLE_UPLOAD_URL` | the Drive upload API base URL (default `https://www.googleapis.com/upload/drive/v3`) |
 
 Use these variables only for a local fake server. Do not point a real account at one.
 

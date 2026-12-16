@@ -1,11 +1,11 @@
 ---
 title: ARGVUS Connect
-description: Linux 데스크톱에서 FUSE를 통해 읽기 전용 폴더로 마운트되는 Google Drive.
+description: Linux 데스크톱에서 FUSE를 통해 읽기와 쓰기가 가능한 폴더로 마운트되는 Google Drive.
 ---
 
 # ARGVUS Connect
 
-ARGVUS Connect는 Linux 데스크톱에서 Google Drive를 폴더로 보여 줍니다. 폴더는 FUSE3으로 마운트되며 읽기 전용입니다. 파일을 열고, 읽고, 복사할 수 있지만 여기에 쓰려고 하면 `Read-only file system` 오류로 실패합니다. 이 버전에는 파일 업로드와 양방향 동기화가 포함되지 않습니다.
+ARGVUS Connect는 Linux 데스크톱에서 Google Drive를 폴더로 보여 줍니다. 폴더는 FUSE3으로 마운트되며 변경을 받아들입니다. 파일을 열고 복사할 수 있고, 새 파일을 복사해 넣고, 파일을 편집하고 덮어쓰고, 폴더를 만들고, 파일과 폴더의 이름을 바꾸고 이동하고, 삭제할 수 있습니다. 변경 사항은 Google Drive에 바로 반영됩니다. 삭제하면 항목이 Google Drive 휴지통으로 이동합니다. 오프라인 복사본이나 양방향 동기화는 없습니다. 다른 곳에서 한 변경은 주기적인 확인 후에 폴더에 나타납니다.
 
 ARGVUS Connect는 독립적이고 선택적인 프로젝트입니다. ARGVUS 데스크톱이 필요하지 않지만 함께 사용할 수 있습니다. `argvus`가 설치되어 있으면 `argvus connect`로 실행할 수 있고, ARGVUS의 테마와 언어를 따릅니다.
 
@@ -18,9 +18,13 @@ argvus connect status           # same command through the ARGVUS CLI
 
 ## 제한 사항
 
-- 폴더는 읽기 전용입니다. 업로드, 편집, 삭제, 새 폴더 만들기는 지원하지 않습니다.
 - Google 포토는 지원하지 않습니다. 2025년 3월 31일부터 Google Photos Library API는 앱이 직접 만든 미디어에만 접근할 수 있으므로, 사진 보관함 전체를 마운트할 수 없습니다.
-- Google 문서, 스프레드시트, 프레젠테이션은 브라우저에서 열리는 링크 파일로 나타납니다(아래 폴더 섹션 참조).
+- Google 문서, 스프레드시트, 프레젠테이션은 브라우저에서 열리는 링크 파일로 나타납니다(아래 폴더 섹션 참조). 이름을 바꾸고, 이동하고, 휴지통으로 삭제할 수 있지만, 폴더를 통해 내용을 편집할 수는 없습니다.
+- 순차적으로 쓰인 8 MiB보다 큰 파일에서 이미 Google Drive로 보낸 바이트를 다시 써야 하는 프로그램은 I/O 오류를 받습니다.
+- `fsync`는 업로드를 강제하지 않습니다. 업로드는 프로그램이 파일을 닫을 때 이루어집니다.
+- 권한 및 소유자 변경(`chmod`, `chown`)은 성공하지만 무시됩니다. Google Drive가 이를 저장하지 않기 때문입니다.
+- 파일을 쓰는 중에 폴더를 마운트 해제하면 그 파일의 마지막 변경 사항이 사라집니다.
+- 변경 사항에 대한 오프라인 접근이나 양방향 동기화는 없습니다.
 
 ## 패키지
 
@@ -48,7 +52,7 @@ ARGVUS Connect에는 Google 클라이언트가 포함되어 있지 않습니다.
    - **Contact information**: 자신의 이메일.
 
    사용자 데이터 정책에 동의하고 **Create**를 선택합니다.
-4. **Data Access** > **Add or remove scopes**로 이동해 `https://www.googleapis.com/auth/drive.readonly`를 추가합니다(Google Drive API, `.../auth/drive.readonly`로 표시됩니다). 그다음 **Update**와 **Save**를 선택합니다. 제한된 범위입니다. ARGVUS Connect는 파일만 읽습니다.
+4. **Data Access** > **Add or remove scopes**로 이동해 `https://www.googleapis.com/auth/drive`를 추가합니다(Google Drive API, `.../auth/drive`로 표시됩니다). 그다음 **Update**와 **Save**를 선택합니다. 제한된 범위입니다. 이 범위는 ARGVUS Connect에 Google Drive 파일에 대한 읽기 및 쓰기 접근을 줍니다. 목록에 `https://www.googleapis.com/auth/drive.readonly`가 이미 있다면 그대로 두어도 됩니다. 변경을 허용하는 것은 전체 범위입니다.
 5. **Audience**에서 앱을 게시하는 방식을 고릅니다. 두 가지 옵션이 있습니다.
    - **Testing**(기본값): **Test users**에서 **Add users**를 선택하고 로그인할 정확한 Google 계정을 추가합니다. 목록에 있는 계정만 로그인할 수 있습니다. Google은 Testing 상태 앱의 로그인을 7일 후 만료시키므로 매주 다시 로그인해야 합니다.
    - **In production**: **Publish app**을 선택합니다. 테스트 사용자는 필요 없고, 로그인은 매주 만료되지 않습니다. Google이 앱을 확인하지 않았으므로 브라우저에 "Google hasn't verified this app"이 표시됩니다. **Advanced**를 선택하고 앱으로 이동해 접근을 허용하세요. 개인적으로 사용할 때는 확인이 필요하지 않습니다.
@@ -77,13 +81,24 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
+쓰기를 지원하기 전에 로그인한 계정은 읽기 권한만 있습니다. 폴더는 읽기 전용으로 유지되며, `argvus-connect status`는 "액세스" 행에 "읽기 전용: 다시 로그인하고 파일 변경을 허용하세요"를 표시합니다. 창과 터미널 인터페이스는 다시 **Sign in**을 제공합니다. **Data Access**에 `https://www.googleapis.com/auth/drive` 범위를 추가한 뒤(위의 4단계), 다시 로그인하면 쓰기가 활성화됩니다.
+
 ## 폴더
 
 - 기본 마운트 지점은 `~/Google Drive`입니다. 다른 절대 경로를 쓰려면 설정의 `mount.path`를 지정합니다. 폴더가 없으면 만들어집니다. 비어 있지 않은 디렉터리는 그 안의 파일이 숨겨지기 때문에 거부됩니다.
-- 폴더에 쓰려고 하면 `Read-only file system`으로 실패합니다.
 - Google 문서, 스프레드시트, 프레젠테이션 등 Google 기본 파일은 `.desktop` 링크 파일로 나타납니다(예: `Plan.desktop`). 이 파일을 열면 문서가 브라우저에서 열립니다. 웹 링크가 없는 기본 파일과 휴지통에 있는 파일은 표시되지 않습니다.
 - 파일 이름의 `/`는 `／`(전각 슬래시)로 표시됩니다. 같은 폴더의 두 항목 이름이 같으면 두 번째 항목에 번호가 붙습니다: `보고서 (2).pdf`, 또는 폴더나 확장자가 없는 이름이면 `Photos (2)`. 번호는 재시작 후에도 그대로 유지됩니다.
 - Google Drive의 변경 사항은 기본적으로 60초마다 확인됩니다. 창이나 터미널 인터페이스의 **Check for changes**, 또는 `argvus-connect sync`로 지금 확인할 수 있습니다.
+
+### 폴더에 쓰기
+
+- 폴더를 만들고, 새 파일을 폴더에 복사하고, 기존 파일을 덮어쓰거나 편집하고, 파일과 폴더의 이름을 바꾸고 이동(폴더 간 이동 포함)하고, 파일과 빈 폴더를 삭제할 수 있습니다.
+- 삭제하면 항목이 **Google Drive 휴지통**으로 이동하며, 거기서 복구할 수 있습니다. 기존 파일 위로 파일 이름을 바꾸면 대체된 파일이 휴지통으로 이동합니다.
+- 비어 있지 않은 폴더는 제거할 수 없습니다. 프로그램은 `Directory not empty`를 받습니다. 먼저 내용을 비우세요.
+- 업로드는 로컬 복사본으로 보관되지 않습니다. 처음부터 끝까지 쓰인 파일(예: `cp`, `rsync` 또는 파일 관리자 사용)은 쓰이는 동안 8 MiB 단위로 Google Drive에 전송되며, 메모리만 사용합니다. 8 MiB 이하의 파일은 닫힐 때까지 메모리에 머뭅니다. 프로그램이 순서를 어기고 쓰거나 기존 파일을 제자리에서 편집할 때에만 업로드가 끝날 때까지 내용이 `~/.cache/argvus/connect/uploads`의 이름 없는 임시 파일에 보관됩니다. 이 파일에는 이름이 없고, 비정상 종료 후에도 자동으로 제거됩니다.
+- 업로드는 프로그램이 파일을 닫을 때 완료됩니다. 오류는 닫을 때 프로그램에 보고됩니다. Google Drive 저장 공간이 가득 차면 `No space left on device`, 권한을 잃으면 `Permission denied`가 나타납니다.
+- `df`와 파일 관리자에 표시되는 여유 공간은 Google Drive 저장 용량 할당량입니다.
+- Google Drive가 변경을 거부하면 상태에 "폴더의 변경 사항이 Google Drive에 반영되지 않았습니다: …"와 함께 원인이 표시됩니다.
 
 ## 인터페이스
 
@@ -92,7 +107,7 @@ argvus-connect unmount
 | `argvus-connect` | 디스플레이가 있으면 GTK 창을 엽니다. 없으면 터미널 인터페이스를 엽니다. |
 | `argvus-connect --gui` | GTK 창을 엽니다. 창은 ARGVUS 제어 센터와 같은 크기인 `1380 × 840`으로 열립니다. ARGVUS에서는 화면 가운데에 떠 있는 형태로 표시됩니다. |
 | `argvus-connect --tui` | 터미널 인터페이스를 엽니다. 터미널 밖에서 시작하면 ARGVUS가 설치되어 있을 때 `argvus tui-terminal`을 통해 터미널 창을 엽니다. |
-| `argvus-connect status [--json]` | 계정, 마운트, 업데이트, 캐시를 보여 줍니다. `--json`은 상태를 JSON으로 출력합니다. |
+| `argvus-connect status [--json]` | 계정, 마운트, 액세스, 업데이트, 캐시를 보여 줍니다. `--json`은 상태를 JSON으로 출력합니다. |
 | `argvus-connect configure` | Google 클라이언트를 설정합니다(`--client-id`와 `--client-secret`, 또는 `--credentials-file`). |
 | `argvus-connect login` | Google Drive에 로그인하고 결과를 기다립니다. |
 | `argvus-connect logout` | 로그아웃합니다. |
@@ -102,7 +117,7 @@ argvus-connect unmount
 
 `--gui`와 `--tui`는 함께 쓸 수 없습니다. 같은 명령을 같은 인수와 함께 `argvus connect`로도 쓸 수 있습니다(예: `argvus connect --tui`, `argvus connect sync`).
 
-창과 터미널 인터페이스는 같은 상태를 보여 주고 같은 작업을 제공합니다.
+창과 터미널 인터페이스는 같은 상태를 보여 주고 같은 작업을 제공합니다. 상태에는 "액세스" 행이 있으며, "읽기 및 쓰기", "읽기 전용", "읽기 전용: 다시 로그인하고 파일 변경을 허용하세요" 중 하나가 표시됩니다.
 
 ## 세션과 함께 시작
 
@@ -111,10 +126,10 @@ argvus-connect unmount
 ## 로그아웃, 마운트 해제, 캐시
 
 - **Sign out**은 폴더를 마운트 해제하고, 키링에 저장된 로그인 정보를 삭제하며, 캐시와 인덱스 스냅샷을 지웁니다. ARGVUS Connect는 Google에 승인을 취소하라고 요청하지 않습니다.
-- **Unmount**는 파일 관리자에서 폴더를 제거합니다. 파일은 Google Drive에 그대로 남습니다. 폴더 안의 파일이 열려 있으면 폴더는 즉시 분리되고, 열린 파일은 닫힐 때까지 계속 읽을 수 있습니다. 폴더가 여전히 제자리에 있으면 마운트 해제는 파일이 아직 열려 있다고 알립니다. 파일을 닫은 뒤 다시 마운트 해제하세요.
+- **Unmount**는 파일 관리자에서 폴더를 제거합니다. 파일은 Google Drive에 그대로 남습니다. 폴더 안의 파일이 열려 있으면 폴더는 즉시 분리되고, 열린 파일은 닫힐 때까지 계속 읽을 수 있습니다. 폴더가 여전히 제자리에 있으면 마운트 해제는 파일이 아직 열려 있다고 알립니다. 파일을 닫은 뒤 다시 마운트 해제하세요. 쓰는 중인 파일은 마운트 해제 시 마지막 변경 사항이 사라집니다.
 - **Clear cache**는 내려받은 복사본을 삭제합니다. 다시 열면 다시 내려받습니다.
 
-캐시와 인덱스 스냅샷은 `$XDG_CACHE_HOME/argvus/connect`(기본값 `~/.cache/argvus/connect`)에 저장됩니다. 캐시는 최대 `cache.limit_mib` MiB의 파일 블록을 보관합니다.
+캐시와 인덱스 스냅샷은 `$XDG_CACHE_HOME/argvus/connect`(기본값 `~/.cache/argvus/connect`)에 저장됩니다. 캐시는 최대 `cache.limit_mib` MiB의 파일 블록을 보관합니다. 임시 파일이 필요한 진행 중 업로드는 같은 디렉터리의 `uploads` 하위 폴더에 보관됩니다.
 
 ## 설정
 
@@ -130,6 +145,7 @@ client_secret = "YOUR_CLIENT_SECRET"
 [mount]
 # path = "/home/you/Google Drive"   # empty: ~/Google Drive
 automount = true
+read_only = false
 
 [cache]
 limit_mib = 2048
@@ -143,6 +159,7 @@ poll_interval_seconds = 60
 | `google.client_id`, `google.client_secret` | 비어 있음 | 자신의 OAuth 클라이언트(Desktop app). |
 | `mount.path` | `~/Google Drive` | 마운트 지점. 절대 경로여야 합니다. |
 | `mount.automount` | `true` | 로그인된 계정으로 서비스가 시작될 때 드라이브를 마운트합니다. |
+| `mount.read_only` | `false` | `true`이면 계정에 쓰기 권한이 있어도 폴더를 읽기 전용으로 유지합니다. |
 | `cache.limit_mib` | `2048` | 내려받은 파일 블록에 쓸 디스크 공간(MiB). 최소값은 64입니다. |
 | `sync.poll_interval_seconds` | `60` | 원격 변경 확인 사이의 간격(초). 최소값은 15입니다. |
 
@@ -153,9 +170,14 @@ poll_interval_seconds = 60
 - **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). 브라우저에서 선택한 Google 계정이 테스트 사용자가 아닙니다. **Audience** > **Test users**에 추가하거나 앱을 게시한 뒤, `argvus-connect login`을 다시 실행하세요.
 - **매주 로그아웃됨.** 앱이 **Testing** 상태이며, Google은 7일 후 로그인을 만료시킵니다. `argvus-connect login`으로 다시 로그인하거나, 앱을 게시(**Audience** > **Publish app**)하세요.
 - **"Google hasn't verified this app" 경고.** 직접 만든 앱이라면 프로덕션 모드에서도 예상되는 동작입니다. **Advanced**를 선택한 뒤 개인적으로 사용한다면 계속 진행하세요.
-- **"No keyring service is running"(실행 중인 키링 서비스 없음).** `gnome-keyring` 또는 다른 Secret Service 제공자를 설치하고 시작한 뒤 다시 로그인하세요. 키링이 잠겨 있다는 메시지("키링이 잠겨 있습니다")가 나오면 잠금을 해제한 뒤 다시 시도하세요.
+- **쓰기가 "Read-only file system"으로 실패함.** 계정이 읽기 전용 권한으로 로그인되었거나 `mount.read_only`가 `true`입니다. `argvus-connect login`으로 다시 로그인하여 파일 변경을 허용하거나, `[mount]` 섹션에서 `read_only = false`로 설정하세요. `argvus-connect status`에서 "액세스" 행을 확인할 수 있습니다.
+- **모든 프로그램에서 폴더가 비어 있음**(Nautilus, yazi, superfile, `ls`). 서비스가 마운트되어 있지 않습니다. 보통 구성되지 않았거나("설정된 Google 클라이언트 없음" 상태, 또는 `~/.config/argvus/connect/config.toml` 없음) 로그인되지 않은 경우입니다. `argvus-connect status`를 실행하세요. `argvus-connect configure --credentials-file <파일>`로 클라이언트를 구성한 뒤 `argvus-connect login`을 실행하세요. yazi, superfile 같은 터미널 파일 관리자는 다른 디렉터리와 마찬가지로 이 폴더를 다룹니다.
+- **복사하거나 저장할 때 "No space left on device".** Google Drive 저장 공간이 가득 찼습니다. Google Drive의 공간을 확보하거나 휴지통을 비운 뒤 파일을 다시 복사하세요.
+- **쓸 때 "Permission denied".** 로그인이 더 이상 변경을 허용하지 않습니다. `argvus-connect login`을 다시 실행하세요.
+- **"A change in the folder did not reach Google Drive: …"(폴더의 변경 사항이 Google Drive에 반영되지 않았습니다).** Google Drive가 폴더에서 한 변경을 거부했습니다. 메시지에 원인이 나옵니다. 원인을 해결한 뒤 변경을 다시 하세요.
+- **폴더를 삭제할 때 "Directory not empty".** 빈 폴더만 삭제할 수 있습니다. 먼저 안의 파일을 삭제하세요.
 - **"Files … are still open"(열린 파일 있음), 또는 마운트 해제 시 "Device or resource busy".** 프로그램이 폴더의 파일을 사용하고 있습니다. 파일을 닫고 다시 마운트 해제하세요.
-- **마운트 시 "is not empty".** 마운트 지점에 이미 파일이 있습니다. 그 폴더를 옮기거나 비우거나, `mount.path`를 다른 디렉터리로 설정하세요.
+- **마운트할 때 "is not empty".** 마운트 지점에 이미 파일이 있습니다. 그 폴더를 옮기거나 비우거나, `mount.path`를 다른 디렉터리로 설정하세요.
 - **"Google Drive cannot be reached"(Google Drive에 연결할 수 없음).** 네트워크 연결을 확인한 뒤 `argvus-connect sync`를 실행하세요.
 - **"The cache cannot be used"(캐시를 사용할 수 없음).** `argvus-connect clear-cache`를 실행하세요. 계속되면 `$XDG_CACHE_HOME/argvus/connect`의 여유 디스크 공간을 확인하세요.
 - **서비스 로그.** `journalctl --user -u argvus-connect.service`를 실행하세요.

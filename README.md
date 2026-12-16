@@ -1,14 +1,14 @@
 # ARGVUS Connect
 
-Google Drive on the Linux desktop, mounted as a read-only folder through FUSE3.
+Google Drive on the Linux desktop, mounted as a folder with read and write access through FUSE3.
 
-ARGVUS Connect shows your Google Drive as a folder, for example `~/Google Drive`, so that your file manager and other programs can open and read your files. The folder is read-only: writing to it fails with `Read-only file system`. Uploads and two-way synchronization are not part of this version. Google Docs, Sheets and Slides appear as link files that open in the browser. Google Photos is not supported.
+ARGVUS Connect shows your Google Drive as a folder, for example `~/Google Drive`, so that your file manager and other programs can open, read, copy, create, edit, rename, move and delete your files. Changes go directly to Google Drive, and deleted items go to the Google Drive trash. Files are streamed to Google Drive while they are written. There is no offline copy and no two-way synchronization: changes made elsewhere appear after the periodic check. Google Docs, Sheets and Slides appear as link files that open in the browser. Google Photos is not supported.
 
 ARGVUS Connect is an independent, optional part of ARGVUS. It does not need the ARGVUS desktop. When `argvus` is installed, `argvus connect` starts it.
 
 ## Features
 
-- Read-only Google Drive folder through FUSE3, mounted by the background service.
+- Google Drive folder with read and write access through FUSE3, mounted by the background service. Writing supports new folders, uploads, edits, renames, moves and deletes to the Google Drive trash.
 - A GTK 4 window and a terminal interface (`--tui`) with the same status and actions.
 - A command line: `status`, `configure`, `login`, `logout`, `mount`, `unmount`, `sync` and `clear-cache`.
 - Start with the session through the `argvus-connect.service` systemd user unit.

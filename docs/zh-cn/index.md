@@ -1,11 +1,11 @@
 ---
 title: ARGVUS Connect
-description: 在 Linux 桌面上通过 FUSE 将 Google 云端硬盘挂载为只读文件夹。
+description: 在 Linux 桌面上通过 FUSE 将 Google 云端硬盘挂载为可读写的文件夹。
 ---
 
 # ARGVUS Connect
 
-ARGVUS Connect 在 Linux 桌面上将您的 Google 云端硬盘显示为一个文件夹。该文件夹通过 FUSE3 挂载，且为只读：您可以打开、读取和复制其中的文件，但写入时会失败，并提示 `Read-only file system`。本版本不包括文件上传和双向同步。
+ARGVUS Connect 在 Linux 桌面上将您的 Google 云端硬盘显示为一个文件夹。该文件夹通过 FUSE3 挂载，并接受更改：您可以打开和复制其中的文件，复制新文件进去，编辑和覆盖文件，创建文件夹，重命名和移动文件及文件夹，以及删除它们。更改会直接发送到 Google 云端硬盘。删除会将项目移入 Google 云端硬盘的回收站。没有离线副本，也没有双向同步：在其他地方所做的更改会在定期检查后出现在文件夹中。
 
 ARGVUS Connect 是一个独立的可选项目。它不需要 ARGVUS 桌面，但可以与其配合使用：安装 `argvus` 后，`argvus connect` 会启动 ARGVUS Connect，并且它会跟随 ARGVUS 的主题和语言。
 
@@ -18,9 +18,13 @@ argvus connect status           # same command through the ARGVUS CLI
 
 ## 限制
 
-- 文件夹为只读。不支持上传、编辑、删除和创建新文件夹。
 - 不支持 Google 相册。自 2025 年 3 月 31 日起，Google Photos Library API 只允许访问应用自身创建的媒体，因此无法挂载整个相册库。
-- Google 文档、表格和幻灯片会显示为链接文件，在浏览器中打开（请参阅下文的文件夹部分）。
+- Google 文档、表格和幻灯片会显示为链接文件，在浏览器中打开（请参阅下文的文件夹部分）。可以重命名、移动和删除到回收站，但无法通过文件夹编辑其内容。
+- 对于一个顺序写入的、大于 8 MiB 的文件，如果程序回写已发送到 Google 云端硬盘的字节，会收到 I/O 错误。
+- `fsync` 不会强制上传。上传在程序关闭文件时进行。
+- 权限和所有者更改（`chmod`、`chown`）会成功返回，但会被忽略，因为 Google 云端硬盘不保存这些信息。
+- 如果在文件仍在写入时卸载文件夹，该文件的最后一次更改会丢失。
+- 不支持离线访问更改，也不支持双向同步。
 
 ## 软件包
 
@@ -48,7 +52,7 @@ ARGVUS Connect 不附带 Google 客户端。每位用户都需要在自己的 Go
    - **Contact information**：您的邮箱地址。
 
    接受用户数据政策，然后选择 **Create**。
-4. 进入 **Data Access** > **Add or remove scopes**，添加 `https://www.googleapis.com/auth/drive.readonly`（显示为 Google Drive API，`.../auth/drive.readonly`），然后选择 **Update** 和 **Save**。这是受限范围：ARGVUS Connect 只读取文件。
+4. 进入 **Data Access** > **Add or remove scopes**，添加 `https://www.googleapis.com/auth/drive`（显示为 Google Drive API，`.../auth/drive`），然后选择 **Update** 和 **Save**。这是受限范围，它授予 ARGVUS Connect 对 Google 云端硬盘中文件的读写权限。如果列表中已有 `https://www.googleapis.com/auth/drive.readonly`，可以保留；允许更改的是完整范围。
 5. 在 **Audience** 中选择应用的发布方式，有两个选项：
    - **Testing**（默认）：在 **Test users** 下选择 **Add users**，添加您将用来登录的确切 Google 账户。只有列出的账户可以登录。Google 会在 7 天后使处于 Testing 状态的应用的登录失效，因此您需要每周重新登录。
    - **In production**：选择 **Publish app**。无需测试用户，登录也不会每周失效。由于 Google 尚未验证该应用，浏览器会显示 "Google hasn't verified this app"：选择 **Advanced**，进入应用并允许访问。仅供个人使用时，无需验证。
@@ -77,13 +81,24 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
+在支持写入之前登录的账户只有读取权限。文件夹保持只读，`argvus-connect status` 会在“访问权限”行显示“只读：请重新登录并允许更改您的文件”。窗口和终端界面会再次提供 **Sign in**。在 **Data Access** 中添加 `https://www.googleapis.com/auth/drive` 范围（见上文第 4 步），然后重新登录即可启用写入。
+
 ## 文件夹
 
 - 默认挂载点为 `~/Google Drive`。若要使用其他绝对路径，请在配置中设置 `mount.path`。文件夹不存在时会自动创建。非空目录会被拒绝，因为其中的文件会被隐藏。
-- 写入文件夹会失败，并提示 `Read-only file system`。
 - Google 文档、表格、幻灯片及其他 Google 原生文件会显示为 `.desktop` 链接文件，例如 `Plan.desktop`。打开它会在浏览器中打开该文档。没有网页链接的原生文件和回收站中的文件不会显示。
 - 文件名中的 `/` 会显示为 `／`（全角斜杠）。同一文件夹中两个项目重名时，第二个会加上编号，例如 `报告 (2).pdf`；文件夹或没有扩展名的名称则为 `Photos (2)`。重启后编号保持不变。
 - Google 云端硬盘的变化默认每 60 秒检查一次。窗口或终端界面中的 **Check for changes**，或 `argvus-connect sync`，会立即检查。
+
+### 写入文件夹
+
+- 您可以创建文件夹，将新文件复制到文件夹中，覆盖或编辑已有文件，重命名和移动文件及文件夹（包括在文件夹之间移动），以及删除文件和空文件夹。
+- 删除会将项目移入 **Google 云端硬盘回收站**，可以从那里恢复。将文件重命名到已有文件上时，被替换的文件会被移入回收站。
+- 非空文件夹无法删除。程序会收到 `Directory not empty`；请先清空该文件夹。
+- 上传内容不会保留本地副本。从头到尾写入的文件（例如通过 `cp`、`rsync` 或文件管理器）会在写入时以 8 MiB 为单位分块发送到 Google 云端硬盘，且只使用内存；不超过 8 MiB 的文件会一直留在内存中直到关闭。只有当程序乱序写入或就地编辑已有文件时，内容才会保存在一个匿名的临时文件中，位于 `~/.cache/argvus/connect/uploads`，直到上传完成。该文件没有名称，即使发生崩溃也会被自动删除。
+- 程序关闭文件时，上传即完成。错误会在关闭时报告给程序：Google 云端硬盘存储空间已满会返回 `No space left on device`，丢失权限则返回 `Permission denied`。
+- `df` 和文件管理器显示的可用空间即为 Google 云端硬盘的存储配额。
+- 如果 Google 云端硬盘拒绝某项更改，状态中会显示问题“文件夹中的更改未能同步到 Google 云端硬盘：…”，并附带原因。
 
 ## 界面
 
@@ -92,7 +107,7 @@ argvus-connect unmount
 | `argvus-connect` | 有显示环境时打开 GTK 窗口，否则打开终端界面。 |
 | `argvus-connect --gui` | 打开 GTK 窗口。窗口以 `1380 × 840` 打开，与 ARGVUS 控制中心的尺寸相同；在 ARGVUS 中，窗口为浮动并居中显示在屏幕上。 |
 | `argvus-connect --tui` | 打开终端界面。在终端之外启动时，若已安装 ARGVUS，则通过 `argvus tui-terminal` 打开一个终端窗口。 |
-| `argvus-connect status [--json]` | 显示账户、挂载、更新和缓存。`--json` 以 JSON 格式输出状态。 |
+| `argvus-connect status [--json]` | 显示账户、挂载、访问权限、更新和缓存。`--json` 以 JSON 格式输出状态。 |
 | `argvus-connect configure` | 设置 Google 客户端（`--client-id` 与 `--client-secret`，或 `--credentials-file`）。 |
 | `argvus-connect login` | 登录 Google 云端硬盘并等待结果。 |
 | `argvus-connect logout` | 退出登录。 |
@@ -102,7 +117,7 @@ argvus-connect unmount
 
 `--gui` 和 `--tui` 不能同时使用。相同的命令也可以以 `argvus connect` 的形式使用，并接受相同的参数，例如 `argvus connect --tui` 或 `argvus connect sync`。
 
-窗口和终端界面显示相同的状态，并提供相同的操作。
+窗口和终端界面显示相同的状态，并提供相同的操作。状态中包含“访问权限”行，显示“读写”“只读”或“只读：请重新登录并允许更改您的文件”之一。
 
 ## 随会话启动
 
@@ -111,10 +126,10 @@ argvus-connect unmount
 ## 退出登录、卸载和缓存
 
 - **Sign out**（退出登录）会卸载文件夹，从密钥环中删除已保存的登录信息，并清除缓存和索引快照。ARGVUS Connect 不会请求 Google 撤销授权。
-- **Unmount**（卸载）会从文件管理器中移除该文件夹。文件仍保留在 Google 云端硬盘中。如果文件夹中有文件处于打开状态，文件夹会立即分离，已打开的文件在关闭前仍可读取。如果文件夹仍保留在原位，卸载操作会提示文件仍处于打开状态：请关闭这些文件，然后再次卸载。
+- **Unmount**（卸载）会从文件管理器中移除该文件夹。文件仍保留在 Google 云端硬盘中。如果文件夹中有文件处于打开状态，文件夹会立即分离，已打开的文件在关闭前仍可读取。如果文件夹仍保留在原位，卸载操作会提示文件仍处于打开状态：请关闭这些文件，然后再次卸载。正在写入的文件在卸载时会丢失其最后的更改。
 - **Clear cache**（清除缓存）会删除已下载的副本。下次打开时会重新下载。
 
-缓存和索引快照保存在 `$XDG_CACHE_HOME/argvus/connect` 中（默认为 `~/.cache/argvus/connect`）。缓存最多保留 `cache.limit_mib` MiB 的文件块。
+缓存和索引快照保存在 `$XDG_CACHE_HOME/argvus/connect` 中（默认为 `~/.cache/argvus/connect`）。缓存最多保留 `cache.limit_mib` MiB 的文件块。需要临时文件的进行中上传，会保存在同一目录下的 `uploads` 子文件夹中。
 
 ## 配置
 
@@ -130,6 +145,7 @@ client_secret = "YOUR_CLIENT_SECRET"
 [mount]
 # path = "/home/you/Google Drive"   # empty: ~/Google Drive
 automount = true
+read_only = false
 
 [cache]
 limit_mib = 2048
@@ -143,6 +159,7 @@ poll_interval_seconds = 60
 | `google.client_id`、`google.client_secret` | 空 | 您自己的 OAuth 客户端（Desktop app）。 |
 | `mount.path` | `~/Google Drive` | 挂载点。必须是绝对路径。 |
 | `mount.automount` | `true` | 服务以已登录账户启动时挂载云端硬盘。 |
+| `mount.read_only` | `false` | 设为 `true` 时，即使账户有写入权限，文件夹也保持只读。 |
 | `cache.limit_mib` | `2048` | 已下载文件块可使用的磁盘空间，单位 MiB。最小值为 64。 |
 | `sync.poll_interval_seconds` | `60` | 两次远程变化检查之间的秒数。最小值为 15。 |
 
@@ -153,8 +170,13 @@ poll_interval_seconds = 60
 - **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied)。浏览器中选择的 Google 账户不是测试用户。请将其添加到 **Audience** > **Test users**，或发布应用，然后重新运行 `argvus-connect login`。
 - **每周都会退出登录。** 应用处于 **Testing** 状态，Google 会在 7 天后使登录失效。请使用 `argvus-connect login` 重新登录，或发布应用（**Audience** > **Publish app**）。
 - **“Google hasn't verified this app”警告。** 对于您自己创建的应用，这是正常现象，正式版中也是如此。选择 **Advanced**，个人使用时可以继续。
-- **“No keyring service is running”（没有正在运行的密钥环服务）。** 请安装并启动 `gnome-keyring` 或其他 Secret Service 提供程序，然后重新登录。如果密钥环已锁定（“密钥环已锁定”），请先解锁，然后重试。
-- **“Files … are still open”（文件仍处于打开状态），或卸载时出现“Device or resource busy”。** 有程序正在使用文件夹中的某个文件。请关闭该程序，然后再次卸载。
+- **写入时出现“Read-only file system”。** 账户是以只读权限登录的，或者 `mount.read_only` 为 `true`。请使用 `argvus-connect login` 重新登录并允许更改您的文件，或在 `[mount]` 部分设置 `read_only = false`。`argvus-connect status` 会显示“访问权限”行。
+- **所有程序中文件夹都是空的**（Nautilus、yazi、superfile、`ls`）。服务没有挂载。通常是未配置（状态显示“未设置 Google 客户端”，或缺少 `~/.config/argvus/connect/config.toml`）或尚未登录。请运行 `argvus-connect status`。使用 `argvus-connect configure --credentials-file <文件>` 配置客户端，然后运行 `argvus-connect login`。yazi、superfile 等终端文件管理器会像处理其他目录一样处理该文件夹。
+- **复制或保存时出现“No space left on device”。** Google 云端硬盘存储空间已满。请释放 Google 云端硬盘的空间或清空回收站，然后重新复制文件。
+- **写入时出现“Permission denied”。** 登录不再允许更改。请重新运行 `argvus-connect login`。
+- **“A change in the folder did not reach Google Drive: …”（文件夹中的更改未能同步到 Google 云端硬盘）。** Google 云端硬盘拒绝了在文件夹中所做的更改。消息中会给出原因。请解决后重新进行更改。
+- **删除文件夹时出现“Directory not empty”。** 只能删除空文件夹。请先删除其中的文件。
+- **卸载时出现“Files … are still open”（文件仍处于打开状态）或“Device or resource busy”。** 有程序正在使用文件夹中的某个文件。请关闭该程序，然后再次卸载。
 - **挂载时出现“is not empty”。** 挂载点中已有文件。请移动或清空该文件夹，或将 `mount.path` 设置为其他目录。
 - **“Google Drive cannot be reached”（无法连接 Google 云端硬盘）。** 请检查网络连接，然后运行 `argvus-connect sync`。
 - **“The cache cannot be used”（无法使用缓存）。** 运行 `argvus-connect clear-cache`。如果问题仍然存在，请检查 `$XDG_CACHE_HOME/argvus/connect` 中的可用磁盘空间。

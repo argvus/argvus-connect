@@ -1,11 +1,11 @@
 ---
 title: ARGVUS Connect
-description: Google Drive no desktop Linux, montado como uma pasta somente leitura por meio do FUSE.
+description: Google Drive no desktop Linux, montado como uma pasta por meio do FUSE, com acesso de leitura e escrita.
 ---
 
 # ARGVUS Connect
 
-O ARGVUS Connect mostra o seu Google Drive como uma pasta no desktop Linux. A pasta é montada com FUSE3 e é somente leitura: você pode abrir, ler e copiar arquivos dela, mas gravar nela falha com `Read-only file system`. Envio de arquivos e sincronização em duas vias não fazem parte desta versão.
+O ARGVUS Connect mostra o seu Google Drive como uma pasta no desktop Linux. A pasta é montada com FUSE3 e aceita alterações: você pode abrir e copiar arquivos dela, copiar arquivos novos para ela, editar e sobrescrever arquivos, criar pastas, renomear e mover arquivos e pastas, e excluí-los. As alterações vão direto para o Google Drive. Excluir envia o item para a lixeira do Google Drive. Não há cópia offline nem sincronização em duas vias: alterações feitas em outro lugar aparecem na pasta após a verificação periódica.
 
 O ARGVUS Connect é um projeto independente e opcional. Ele não precisa do desktop ARGVUS, mas funciona com ele: quando o `argvus` está instalado, `argvus connect` inicia o ARGVUS Connect e ele segue o tema e o idioma do ARGVUS.
 
@@ -18,9 +18,13 @@ argvus connect status           # same command through the ARGVUS CLI
 
 ## Limitações
 
-- A pasta é somente leitura. Envio, edições, exclusões e novas pastas não são suportados.
 - O Google Fotos não é suportado. Desde 31 de março de 2025, a API da Biblioteca do Google Fotos só dá acesso às mídias criadas pelo próprio aplicativo, então uma biblioteca inteira de fotos não pode ser montada.
-- Documentos, Planilhas e Apresentações do Google aparecem como arquivos de link que abrem no navegador (veja a seção sobre a pasta abaixo).
+- Documentos, Planilhas e Apresentações do Google aparecem como arquivos de link que abrem no navegador (veja a seção sobre a pasta abaixo). Podem ser renomeados, movidos e enviados para a lixeira, mas o conteúdo não pode ser editado pela pasta.
+- Um programa que reescreve bytes já enviados ao Google Drive, em um arquivo maior que 8 MiB gravado sequencialmente, recebe um erro de E/S.
+- `fsync` não força o envio. O envio acontece quando o programa fecha o arquivo.
+- Alterações de permissões e de proprietário (`chmod`, `chown`) são aceitas, mas ignoradas, porque o Google Drive não as guarda.
+- Se a pasta for desmontada enquanto um arquivo ainda está sendo gravado, as últimas alterações desse arquivo são perdidas.
+- Não há acesso offline às alterações nem sincronização em duas vias.
 
 ## Pacotes
 
@@ -48,7 +52,7 @@ O ARGVUS Connect não inclui um cliente do Google. Cada usuário cria um cliente
    - **Contact information**: o seu e-mail.
 
    Aceite a política de dados do usuário e escolha **Create**.
-4. Vá em **Data Access** > **Add or remove scopes**, adicione `https://www.googleapis.com/auth/drive.readonly` (aparece como Google Drive API, `.../auth/drive.readonly`) e depois escolha **Update** e **Save**. É um escopo restrito: o ARGVUS Connect apenas lê arquivos.
+4. Vá em **Data Access** > **Add or remove scopes**, adicione `https://www.googleapis.com/auth/drive` (aparece como Google Drive API, `.../auth/drive`) e depois escolha **Update** e **Save**. É um escopo restrito. Ele dá ao ARGVUS Connect acesso de leitura e escrita aos arquivos do seu Google Drive. Se a lista já tiver `https://www.googleapis.com/auth/drive.readonly`, pode mantê-lo; o escopo completo é o que permite alterações.
 5. Escolha em **Audience** como o app será publicado. Há duas opções:
    - **Testing** (padrão): em **Test users**, escolha **Add users** e adicione a conta do Google exata com a qual você vai entrar. Só as contas listadas podem entrar. O Google expira o login de apps em Testing após 7 dias, então você precisa entrar de novo a cada semana.
    - **In production**: escolha **Publish app**. Não são necessários usuários de teste, e o login não expira toda semana. Como o Google não verificou o app, o navegador mostra "Google hasn't verified this app": escolha **Advanced**, acesse o app e permita o acesso. A verificação não é necessária para uso próprio.
@@ -77,13 +81,24 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
+As contas conectadas antes do suporte à escrita têm apenas acesso de leitura. A pasta continua somente leitura, e `argvus-connect status` mostra a linha Acesso com "Somente leitura: entre de novo e permita alterar seus arquivos". A janela e a interface de terminal voltam a oferecer **Entrar**. Adicione o escopo `https://www.googleapis.com/auth/drive` em **Data Access** (passo 4 acima) e depois entre de novo para ativar a escrita.
+
 ## A pasta
 
 - O ponto de montagem padrão é `~/Google Drive`. Defina `mount.path` na configuração para usar outro caminho absoluto. A pasta é criada quando não existe. Um diretório que não está vazio é recusado, porque os arquivos dentro de um ponto de montagem ficariam ocultos.
-- Gravar na pasta falha com `Read-only file system`.
 - Documentos, Planilhas, Apresentações e outros arquivos nativos do Google aparecem como arquivos de link `.desktop`, por exemplo `Plano.desktop`. Ao abrir um, o documento abre no navegador. Arquivos nativos sem link da web e arquivos na lixeira não são mostrados.
 - Uma `/` no nome de um arquivo aparece como `／` (barra fullwidth). Quando duas entradas de uma mesma pasta têm o mesmo nome, a segunda recebe um número: `relatório (2).pdf`, ou `Fotos (2)` para uma pasta ou para um nome sem extensão. Os números se mantêm iguais entre reinícios.
 - As alterações no Google Drive são verificadas a cada 60 segundos por padrão. **Procurar alterações** na janela ou na interface de terminal, ou `argvus-connect sync`, verifica agora.
+
+### Gravar na pasta
+
+- Você pode criar pastas, copiar arquivos novos para a pasta, sobrescrever ou editar arquivos existentes, renomear e mover arquivos e pastas (inclusive entre pastas), e excluir arquivos e pastas vazias.
+- Excluir envia o item para a **lixeira do Google Drive**, de onde ele pode ser recuperado. Renomear um arquivo sobre outro existente move o arquivo substituído para a lixeira.
+- Uma pasta que não está vazia não pode ser removida. O programa recebe `Directory not empty`; esvazie a pasta primeiro.
+- Os envios não são guardados como cópia local. Um arquivo gravado do início ao fim (por exemplo com `cp`, `rsync` ou um gerenciador de arquivos) é enviado ao Google Drive em partes de 8 MiB enquanto é gravado, usando apenas memória; arquivos de até 8 MiB ficam na memória até serem fechados. Somente quando um programa grava fora de ordem ou edita um arquivo existente no lugar, o conteúdo é guardado em um arquivo temporário anônimo, em `~/.cache/argvus/connect/uploads`, até o envio terminar. O arquivo não tem nome e é removido automaticamente, mesmo após uma falha.
+- O envio é concluído quando o programa fecha o arquivo. Os erros são informados ao programa no fechamento: se o armazenamento do Google Drive estiver cheio aparece `No space left on device`, e se a permissão for perdida aparece `Permission denied`.
+- O espaço livre mostrado por `df` e pelos gerenciadores de arquivos é a cota de armazenamento do Google Drive.
+- Se o Google Drive recusar uma alteração, o status mostra o problema "Uma alteração na pasta não chegou ao Google Drive: …", com o motivo.
 
 ## Interfaces
 
@@ -92,7 +107,7 @@ argvus-connect unmount
 | `argvus-connect` | Abre a janela GTK quando há uma tela disponível. Caso contrário, abre a interface de terminal. |
 | `argvus-connect --gui` | Abre a janela GTK. A janela abre em `1380 × 840`, o tamanho da Central de Controle do ARGVUS; no ARGVUS ela flutua, centralizada na tela. |
 | `argvus-connect --tui` | Abre a interface de terminal. Iniciada fora de um terminal, abre um por meio de `argvus tui-terminal` quando o ARGVUS está instalado. |
-| `argvus-connect status [--json]` | Mostra a conta, a montagem, as atualizações e o cache. `--json` imprime o estado em JSON. |
+| `argvus-connect status [--json]` | Mostra a conta, a montagem, o acesso, as atualizações e o cache. `--json` imprime o estado em JSON. |
 | `argvus-connect configure` | Define o cliente do Google (`--client-id` com `--client-secret`, ou `--credentials-file`). |
 | `argvus-connect login` | Entra no Google Drive e aguarda o resultado. |
 | `argvus-connect logout` | Sai da conta. |
@@ -102,7 +117,7 @@ argvus-connect unmount
 
 `--gui` e `--tui` não podem ser usados juntos. Os mesmos comandos estão disponíveis como `argvus connect`, com os mesmos argumentos, por exemplo `argvus connect --tui` ou `argvus connect sync`.
 
-A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas ações.
+A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas ações. O estado inclui uma linha **Acesso** com um destes valores: "Leitura e escrita", "Somente leitura", ou "Somente leitura: entre de novo e permita alterar seus arquivos".
 
 ## Iniciar com a sessão
 
@@ -111,10 +126,10 @@ A janela e a interface de terminal oferecem **Iniciar com a sessão**, que ativa
 ## Sair, desmontar e cache
 
 - **Sair** desmonta a pasta, remove o login salvo do chaveiro e limpa o cache e o instantâneo do índice. O ARGVUS Connect não chama o Google para revogar a autorização.
-- **Desmontar** remove a pasta do gerenciador de arquivos. Os arquivos continuam no Google Drive. Se um arquivo da pasta está aberto, a pasta é desvinculada imediatamente e o arquivo aberto continua sendo lido até ser fechado. Se a pasta ainda estiver no lugar, a desmontagem informa que há arquivos abertos: feche-os e desmonte de novo.
+- **Desmontar** remove a pasta do gerenciador de arquivos. Os arquivos continuam no Google Drive. Se um arquivo da pasta está aberto, a pasta é desvinculada imediatamente e o arquivo aberto continua sendo lido até ser fechado. Se a pasta ainda estiver no lugar, a desmontagem informa que há arquivos abertos: feche-os e desmonte de novo. Um arquivo que ainda está sendo gravado perde as últimas alterações ao ser desmontado.
 - **Limpar cache** apaga as cópias baixadas. Elas são baixadas de novo quando forem abertas.
 
-O cache e o instantâneo do índice ficam em `$XDG_CACHE_HOME/argvus/connect` (padrão `~/.cache/argvus/connect`). O cache mantém até `cache.limit_mib` MiB de blocos de arquivos.
+O cache e o instantâneo do índice ficam em `$XDG_CACHE_HOME/argvus/connect` (padrão `~/.cache/argvus/connect`). O cache mantém até `cache.limit_mib` MiB de blocos de arquivos. Os envios em andamento que precisam de um arquivo temporário são guardados na subpasta `uploads` do mesmo diretório.
 
 ## Configuração
 
@@ -130,6 +145,7 @@ client_secret = "YOUR_CLIENT_SECRET"
 [mount]
 # path = "/home/you/Google Drive"   # empty: ~/Google Drive
 automount = true
+read_only = false
 
 [cache]
 limit_mib = 2048
@@ -143,6 +159,7 @@ poll_interval_seconds = 60
 | `google.client_id`, `google.client_secret` | vazio | Seu cliente OAuth (App para computador). |
 | `mount.path` | `~/Google Drive` | Ponto de montagem. Deve ser um caminho absoluto. |
 | `mount.automount` | `true` | Monta o drive quando o serviço inicia com uma conta conectada. |
+| `mount.read_only` | `false` | `true` mantém a pasta somente leitura, mesmo que a conta tenha permissão de escrita. |
 | `cache.limit_mib` | `2048` | Espaço em disco para blocos de arquivos baixados, em MiB. O mínimo é 64. |
 | `sync.poll_interval_seconds` | `60` | Segundos entre as verificações de alterações remotas. O mínimo é 15. |
 
@@ -153,7 +170,12 @@ O token de atualização não está neste arquivo. Ele fica guardado no serviço
 - **"ARGVUS Connect has not completed the Google verification process. The app is currently being tested, and can only be accessed by developer-approved testers."** (Error 403: access_denied). A conta do Google escolhida no navegador não é um usuário de teste. Adicione-a em **Audience** > **Test users**, ou publique o app, e depois execute `argvus-connect login` novamente.
 - **Sessão encerrada toda semana.** O app está no status **Testing**, e o Google expira o login após 7 dias. Entre de novo com `argvus-connect login`, ou publique o app (**Audience** > **Publish app**).
 - **Aviso de que o Google não verificou o app.** Esperado para um app que você mesmo criou, inclusive em produção. Escolha **Advanced** e continue para uso próprio.
-- **"Nenhum serviço de chaveiro está em execução".** Instale e inicie o `gnome-keyring` ou outro provedor Secret Service, e depois entre de novo. Se o chaveiro estiver bloqueado ("O chaveiro está bloqueado"), desbloqueie-o e tente novamente.
+- **A gravação falha com "Read-only file system".** A conta foi conectada apenas com permissão de leitura, ou `mount.read_only` está `true`. Entre de novo com `argvus-connect login` e permita alterar seus arquivos, ou defina `read_only = false` na seção `[mount]`. `argvus-connect status` mostra a linha Acesso.
+- **A pasta aparece vazia em todos os programas** (Nautilus, yazi, superfile, `ls`). O serviço não está montado. Normalmente não está configurado (o status diz "Nenhum cliente do Google configurado", ou `~/.config/argvus/connect/config.toml` não existe) ou você não entrou na conta. Execute `argvus-connect status`. Configure o cliente com `argvus-connect configure --credentials-file <arquivo>` e depois execute `argvus-connect login`. Gerenciadores de arquivos de terminal como yazi e superfile funcionam com a pasta como com qualquer outro diretório.
+- **"No space left on device" ao copiar ou salvar.** O armazenamento do Google Drive está cheio. Libere espaço no Google Drive ou esvazie a lixeira, e depois copie o arquivo de novo.
+- **"Permission denied" ao gravar.** O login não permite mais alterações. Execute `argvus-connect login` novamente.
+- **"A change in the folder did not reach Google Drive: …" (uma alteração na pasta não chegou ao Google Drive).** O Google Drive recusou uma alteração feita na pasta. A mensagem informa o motivo. Corrija-o e faça a alteração de novo.
+- **"Directory not empty" ao remover uma pasta.** Somente pastas vazias podem ser removidas. Remova primeiro os arquivos que ela contém.
 - **"Ainda há arquivos abertos em …", ou "Device or resource busy" ao desmontar.** Um programa está usando um arquivo da pasta. Feche-o e desmonte de novo.
 - **"is not empty" ao montar.** A pasta de montagem já tem arquivos. Mova ou esvazie essa pasta, ou defina `mount.path` para outro diretório.
 - **"Não foi possível acessar o Google Drive".** Verifique a conexão de rede e depois execute `argvus-connect sync`.
