@@ -46,6 +46,8 @@ impl Ui {
       .build();
     let toplevel: &gtk::Window = window.upcast_ref();
     picker::style_toplevel(toplevel, &texts.locale());
+    let (width, height) = picker::APPLICATION_WINDOW_SIZE;
+    toplevel.set_default_size(width, height);
     pages::install_css(toplevel);
     let panel = picker::panel(toplevel, &texts.tr("app.title"));
 
