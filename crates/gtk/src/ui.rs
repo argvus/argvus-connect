@@ -1,9 +1,11 @@
 //! The window and its behavior.
 
-use crate::pages::{self, CONFIGURE, CONFIRM, ConfigurePage, ConfirmPage, MAIN, MainPage};
+use crate::pages::{
+  self, CONFIGURE, CONFIRM, ConfigurePage, ConfirmPage, GRID_COLUMNS, MAIN, MainPage,
+};
 use argvus_connect_client::{
-  Action, ClientEvent, ClientRequest, ClientWorker, Effect, Intent, Session, StatusView, Tone,
-  read_client_file,
+  Action, ActionGrid, ClientEvent, ClientRequest, ClientWorker, Direction, Effect, Intent, Section,
+  Session, StatusView, read_client_file,
 };
 use argvus_connect_core::texts::Texts;
 use argvus_theme_selector::picker;
@@ -25,8 +27,13 @@ pub struct Ui {
   main: MainPage,
   configure: ConfigurePage,
   confirm: ConfirmPage,
-  /// Actions listed in `main.actions`, in row order.
+  /// The actions the cards show, in `available_actions` order.
   shown_actions: RefCell<Vec<Action>>,
+  /// The layout of the cards, for the arrow keys.
+  grid: RefCell<ActionGrid>,
+  cards: RefCell<Vec<(Action, gtk::Button)>>,
+  /// The card that last had the focus, chosen again after a refresh.
+  focused: Cell<Option<Action>>,
   shown_view: RefCell<Option<StatusView>>,
   /// The action waiting for confirmation.
   pending: Cell<Option<Action>>,
@@ -75,6 +82,9 @@ impl Ui {
       configure,
       confirm,
       shown_actions: RefCell::new(Vec::new()),
+      grid: RefCell::new(ActionGrid::new(&[], GRID_COLUMNS)),
+      cards: RefCell::new(Vec::new()),
+      focused: Cell::new(None),
       shown_view: RefCell::new(None),
       pending: Cell::new(None),
     });
@@ -106,18 +116,6 @@ impl Ui {
   }
 
   fn connect_signals(self: &Rc<Self>) {
-    let ui = Rc::downgrade(self);
-    self.main.actions.connect_row_activated(move |_, row| {
-      if let Some(ui) = ui.upgrade() {
-        let action = usize::try_from(row.index())
-          .ok()
-          .and_then(|index| ui.shown_actions.borrow().get(index).copied());
-        if let Some(action) = action {
-          ui.choose(action);
-        }
-      }
-    });
-
     let ui = Rc::downgrade(self);
     self.confirm.choices.connect_row_activated(move |_, row| {
       if let Some(ui) = ui.upgrade() {
@@ -168,6 +166,17 @@ impl Ui {
 
   fn key_pressed(self: &Rc<Self>, key: gdk::Key) -> glib::Propagation {
     let page = self.pages.visible_child_name();
+    let direction = match key {
+      gdk::Key::Up => Some(Direction::Up),
+      gdk::Key::Down => Some(Direction::Down),
+      gdk::Key::Left => Some(Direction::Left),
+      gdk::Key::Right => Some(Direction::Right),
+      _ => None,
+    };
+    if let (Some(MAIN), Some(direction)) = (page.as_deref(), direction) {
+      self.move_focus(direction);
+      return glib::Propagation::Stop;
+    }
     match (page.as_deref(), key) {
       (Some(MAIN), gdk::Key::Escape) => self.window.close(),
       (Some(MAIN), gdk::Key::F5) => self.send(ClientRequest::Refresh),
@@ -200,7 +209,7 @@ impl Ui {
     }
   }
 
-  fn send(&self, request: ClientRequest) {
+  fn send(self: &Rc<Self>, request: ClientRequest) {
     self.session.borrow_mut().started(&request);
     self.worker.send(request);
     self.render();
@@ -242,21 +251,47 @@ impl Ui {
     self.confirm.cancel.grab_focus();
   }
 
+  /// Focuses the card that had the focus last, or the first card.
   fn focus_actions(&self) {
-    let row = self
-      .main
-      .actions
-      .selected_row()
-      .or_else(|| self.main.actions.row_at_index(0));
-    if let Some(row) = row {
-      self.main.actions.select_row(Some(&row));
-      row.grab_focus();
+    let grid = self.grid.borrow();
+    let action = self
+      .focused
+      .get()
+      .filter(|action| grid.contains(*action))
+      .or_else(|| grid.first());
+    drop(grid);
+    if let Some(action) = action {
+      self.focus_card(action);
     }
+  }
+
+  fn focus_card(&self, action: Action) {
+    let cards = self.cards.borrow();
+    if let Some((_, button)) = cards.iter().find(|(card, _)| *card == action) {
+      button.grab_focus();
+      self.focused.set(Some(action));
+    }
+  }
+
+  /// The arrows follow the grid as it is drawn, not the widget tree.
+  fn move_focus(&self, direction: Direction) {
+    let current = self
+      .cards
+      .borrow()
+      .iter()
+      .find(|(_, button)| button.has_focus())
+      .map(|(action, _)| *action);
+    let Some(current) = current else {
+      self.focus_actions();
+      return;
+    };
+    let next = self.grid.borrow().step(current, direction);
+    self.focus_card(next);
   }
 
   // Rendering ---------------------------------------------------------------
 
-  fn render(&self) {
+  fn render(self: &Rc<Self>) {
     let session = self.session.borrow();
     let Some(status) = session.status() else {
       self
@@ -273,17 +308,16 @@ impl Ui {
     let view = StatusView::new(status, &self.texts);
     if self.shown_view.borrow().as_ref() != Some(&view) {
       self.main.headline.set_text(&view.headline);
-      self.main.status.remove_all();
-      for row in &view.rows {
-        let widget = picker::row(row.icon, &row.label, &row.value, "");
-        widget.set_activatable(false);
-        widget.set_selectable(false);
-        widget.set_focusable(false);
-        if row.tone == Tone::Error {
-          widget.add_css_class("connect-error");
+      for (container, rows) in [
+        (&self.main.connection, &view.connection),
+        (&self.main.activity, &view.activity),
+      ] {
+        clear(container);
+        for row in rows {
+          container.append(&pages::status_row(row));
         }
-        self.main.status.append(&widget);
       }
+      self.main.cache_bar.set_value(view.cache_fraction);
       *self.shown_view.borrow_mut() = Some(view.clone());
     }
 
@@ -328,46 +362,82 @@ impl Ui {
     }
   }
 
-  fn replace_actions(&self, actions: Vec<Action>) {
-    let list = &self.main.actions;
-    let had_focus =
-      self.pages.visible_child_name().as_deref() == Some(MAIN) && list.focus_child().is_some();
-    let selected = list
-      .selected_row()
-      .and_then(|row| usize::try_from(row.index()).ok())
-      .and_then(|index| self.shown_actions.borrow().get(index).copied());
-    list.remove_all();
-    for action in &actions {
-      let row = picker::row(
-        action.icon(),
-        &self.texts.tr(action.label_key()),
-        &self.texts.tr(action.detail_key()),
-        "",
-      );
-      if action.is_destructive() {
-        row.add_css_class("connect-danger");
+  /// Rebuilds the cards, keeping the focus on the same action when it is
+  /// still offered.
+  fn replace_actions(self: &Rc<Self>, actions: Vec<Action>) {
+    clear(&self.main.actions);
+    clear(&self.main.configuration);
+    clear(&self.main.danger);
+
+    let grid = ActionGrid::new(&actions, GRID_COLUMNS);
+    let mut cards = Vec::new();
+    let mut line = [0_i32; 2];
+    for row in grid.rows() {
+      for (column, action) in row.actions.iter().enumerate() {
+        let button = pages::card(*action, &self.texts);
+        let ui = Rc::downgrade(self);
+        let chosen = *action;
+        button.connect_clicked(move |_| {
+          if let Some(ui) = ui.upgrade() {
+            ui.focused.set(Some(chosen));
+            ui.choose(chosen);
+          }
+        });
+        let column = i32::try_from(column).unwrap_or(0);
+        let width = if row.wide {
+          i32::try_from(GRID_COLUMNS).unwrap_or(2)
+        } else {
+          1
+        };
+        match row.section {
+          Section::Actions => self.main.actions.attach(&button, column, line[0], width, 1),
+          Section::Configuration => {
+            self
+              .main
+              .configuration
+              .attach(&button, column, line[1], width, 1);
+          }
+          Section::Danger => self.main.danger.append(&button),
+        }
+        cards.push((*action, button));
       }
-      list.append(&row);
+      // An empty cell keeps a lone card of a narrow row one column wide.
+      if !row.wide && row.actions.len() < GRID_COLUMNS {
+        let filler = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        filler.set_hexpand(true);
+        let column = i32::try_from(row.actions.len()).unwrap_or(1);
+        match row.section {
+          Section::Actions => self.main.actions.attach(&filler, column, line[0], 1, 1),
+          Section::Configuration => self
+            .main
+            .configuration
+            .attach(&filler, column, line[1], 1, 1),
+          Section::Danger => {}
+        }
+      }
+      match row.section {
+        Section::Actions => line[0] += 1,
+        Section::Configuration => line[1] += 1,
+        Section::Danger => {}
+      }
     }
-    // Keep the same action selected when it is still offered.
-    let index = selected
-      .and_then(|action| actions.iter().position(|offered| *offered == action))
-      .unwrap_or(0);
+    self
+      .main
+      .configuration_heading
+      .set_visible(grid.section(Section::Configuration).next().is_some());
+    *self.cards.borrow_mut() = cards;
+    *self.grid.borrow_mut() = grid;
     *self.shown_actions.borrow_mut() = actions;
-    if let Some(row) = i32::try_from(index)
-      .ok()
-      .and_then(|index| list.row_at_index(index))
-    {
-      list.select_row(Some(&row));
-      if had_focus || GtkWindowExt::focus(&self.window).is_none() {
-        row.grab_focus();
-      }
+    // The cards are the only controls of the status page: one always has
+    // the focus there, also when the first status arrives after the window.
+    if self.pages.visible_child_name().as_deref() == Some(MAIN) {
+      self.focus_actions();
     }
   }
 
   // Configuration form ------------------------------------------------------
 
-  fn save_configuration(&self) {
+  fn save_configuration(self: &Rc<Self>) {
     let client_id = self.configure.client_id.text().trim().to_owned();
     let client_secret = self.configure.client_secret.text().trim().to_owned();
     if client_id.is_empty() || client_secret.is_empty() {
@@ -459,5 +529,19 @@ impl Ui {
         }
       },
     );
+  }
+}
+
+/// Removes every child of a box or a grid.
+fn clear(container: &impl IsA<gtk::Widget>) {
+  let container = container.as_ref();
+  while let Some(child) = container.first_child() {
+    if let Some(parent) = container.downcast_ref::<gtk::Box>() {
+      parent.remove(&child);
+    } else if let Some(parent) = container.downcast_ref::<gtk::Grid>() {
+      parent.remove(&child);
+    } else {
+      child.unparent();
+    }
   }
 }

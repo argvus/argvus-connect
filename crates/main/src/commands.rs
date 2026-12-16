@@ -146,13 +146,15 @@ fn print_status(status: &argvus_connect_client::Status, texts: &Texts) {
   let view = StatusView::new(status, texts);
   println!("{}", view.headline);
   let width = view
-    .rows
-    .iter()
+    .rows()
     .map(|row| row.label.chars().count())
     .max()
     .unwrap_or(0);
-  for row in &view.rows {
+  for row in view.rows() {
     println!("  {:width$}  {}", row.label, row.value);
+    if let Some(detail) = &row.detail {
+      println!("  {:width$}  {detail}", "");
+    }
   }
   if let Some(problem) = view.problem {
     println!();

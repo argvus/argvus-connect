@@ -2,12 +2,13 @@
 
 use crate::form::{Field, Form};
 use argvus_connect_client::{
-  Action, ClientEvent, ClientRequest, ClientWorker, Effect, Intent, Session, desktop,
-  read_client_file,
+  Action, ActionGrid, ClientEvent, ClientRequest, ClientWorker, Direction, Effect, Intent, Session,
+  desktop, read_client_file,
 };
 use argvus_connect_core::texts::Texts;
 use argvus_tui::confirm::{ConfirmOutcome, ConfirmState};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,8 +28,14 @@ pub struct App {
   worker: ClientWorker,
   pub session: Session,
   pub screen: Screen,
-  /// Selected row of the action list.
-  pub selected: usize,
+  /// The chosen card. It stays chosen while the offered actions change
+  /// around it; when it is no longer offered the first card is.
+  selected: Option<Action>,
+  /// Cards a row in the last frame drawn, so that the arrows move the way the
+  /// grid looks.
+  columns: Cell<usize>,
+  /// Rows of the main screen scrolled away above the top.
+  scroll: Cell<u16>,
 }
 
 impl App {
@@ -38,27 +45,50 @@ impl App {
       worker,
       session: Session::default(),
       screen: Screen::Main,
-      selected: 0,
+      selected: None,
+      columns: Cell::new(2),
+      scroll: Cell::new(0),
     }
   }
 
-  pub fn actions(&self) -> Vec<Action> {
-    self.session.actions()
+  /// The scroll of a content `content` rows high in a view `view` rows high
+  /// that keeps `chosen` (rows of the chosen card) in sight. It moves only
+  /// as far as needed, so the screen does not jump while choosing.
+  pub fn scroll_to(&self, chosen: Option<ratatui::layout::Rect>, view: u16, content: u16) -> u16 {
+    let mut scroll = self.scroll.get().min(content.saturating_sub(view));
+    if let Some(card) = chosen {
+      let bottom = card.y + card.height;
+      if bottom > scroll + view {
+        scroll = bottom - view;
+      }
+      if card.y < scroll {
+        scroll = card.y;
+      }
+    }
+    self.scroll.set(scroll);
+    scroll
+  }
+
+  /// The cards of the current status, with `columns` cards a row.
+  pub fn grid(&self, columns: usize) -> ActionGrid {
+    self.columns.set(columns);
+    ActionGrid::new(&self.session.actions(), columns)
+  }
+
+  /// The highlighted card in `grid`.
+  pub fn selected(&self, grid: &ActionGrid) -> Option<Action> {
+    self
+      .selected
+      .filter(|action| grid.contains(*action))
+      .or_else(|| grid.first())
   }
 
   pub fn apply(&mut self, event: ClientEvent) {
-    let selected = self.actions().get(self.selected).copied();
     match self.session.apply(event, &self.texts) {
       Some(Effect::OpenUrl(url)) => self.open(&url),
       Some(Effect::Configured) => self.screen = Screen::Main,
       None => {}
     }
-    // Keep the same action selected while the list changes around it.
-    let actions = self.actions();
-    self.selected = selected
-      .and_then(|action| actions.iter().position(|offered| *offered == action))
-      .unwrap_or(0)
-      .min(actions.len().saturating_sub(1));
   }
 
   pub fn key(&mut self, key: KeyEvent) -> Flow {
@@ -95,18 +125,27 @@ impl App {
   }
 
   fn main_key(&mut self, code: KeyCode) -> Flow {
-    let count = self.actions().len();
+    let grid = self.grid(self.columns.get());
+    let current = self.selected(&grid);
+    let direction = match code {
+      KeyCode::Up | KeyCode::Char('k') => Some(Direction::Up),
+      KeyCode::Down | KeyCode::Char('j') => Some(Direction::Down),
+      KeyCode::Left | KeyCode::Char('h') => Some(Direction::Left),
+      KeyCode::Right | KeyCode::Char('l') => Some(Direction::Right),
+      _ => None,
+    };
+    if let (Some(direction), Some(current)) = (direction, current) {
+      self.selected = Some(grid.step(current, direction));
+      return Flow::Continue;
+    }
     match code {
       KeyCode::Esc | KeyCode::Char('q') => return Flow::Quit,
-      KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
-      KeyCode::Down | KeyCode::Char('j') => {
-        self.selected = (self.selected + 1).min(count.saturating_sub(1));
-      }
-      KeyCode::Home => self.selected = 0,
-      KeyCode::End => self.selected = count.saturating_sub(1),
+      KeyCode::Home => self.selected = grid.first(),
+      KeyCode::End => self.selected = grid.last(),
       KeyCode::F(5) | KeyCode::Char('r') => self.send(ClientRequest::Refresh),
       KeyCode::Enter => {
-        if let Some(action) = self.actions().get(self.selected).copied() {
+        if let Some(action) = current {
+          self.selected = Some(action);
           self.choose(action);
         }
       }

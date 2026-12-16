@@ -276,9 +276,11 @@ version = "0.1.0"
 dependencies = [
  "argvus-connect-client",
  "argvus-connect-core",
+ "argvus-theme",
  "argvus-theme-selector",
  "gtk4",
  "log",
+ "ratatui",
 ]
 
 [[package]]
