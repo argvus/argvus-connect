@@ -1,0 +1,24 @@
+[package]
+name = "argvus-connect-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Configuration, paths, remote file model and provider contract of ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_core"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-i18n.workspace = true
+log.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

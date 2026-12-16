@@ -1,0 +1,20 @@
+[package]
+name = "argvus-connect-gtk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "GTK 4 window of ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_gtk"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-client.workspace = true
+argvus-connect-core.workspace = true
+argvus-theme-selector.workspace = true
+gtk.workspace = true
+log.workspace = true

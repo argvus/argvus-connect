@@ -1,0 +1,22 @@
+[package]
+name = "argvus-connect-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Terminal interface of ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_tui"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-client.workspace = true
+argvus-connect-core.workspace = true
+argvus-theme.workspace = true
+argvus-tui.workspace = true
+crossterm.workspace = true
+log.workspace = true
+ratatui.workspace = true

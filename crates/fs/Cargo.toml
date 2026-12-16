@@ -1,0 +1,26 @@
+[package]
+name = "argvus-connect-fs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Read-only FUSE3 filesystem of ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_fs"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-cache.workspace = true
+argvus-connect-core.workspace = true
+argvus-connect-sync.workspace = true
+# No libfuse feature: fuser mounts through the fusermount3 helper of the fuse3 package.
+fuser.workspace = true
+libc.workspace = true
+log.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

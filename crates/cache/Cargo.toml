@@ -1,0 +1,21 @@
+[package]
+name = "argvus-connect-cache"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "On-disk block cache of the files read through ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_cache"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-core.workspace = true
+log.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

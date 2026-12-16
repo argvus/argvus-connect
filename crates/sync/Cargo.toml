@@ -1,0 +1,23 @@
+[package]
+name = "argvus-connect-sync"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Remote file index and change polling of ARGVUS Connect"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_sync"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-core.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

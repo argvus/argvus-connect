@@ -1,0 +1,18 @@
+[package]
+name = "argvus-connect-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "D-Bus contract between the ARGVUS Connect daemon and its interfaces"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_ipc"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+zbus.workspace = true
+zvariant.workspace = true

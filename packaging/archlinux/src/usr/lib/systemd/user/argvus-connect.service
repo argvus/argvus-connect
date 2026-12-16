@@ -1,0 +1,22 @@
+[Unit]
+Description=ARGVUS Connect (Google Drive mounted through FUSE)
+Documentation=https://github.com/argvus/argvus-connect
+# Stopping with the session unmounts the drive before the session bus goes away.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Ready once org.argvus.Connect1 is on the session bus. D-Bus activation also
+# starts this unit when a client calls the service, even if it is not enabled.
+Type=dbus
+BusName=org.argvus.Connect1
+ExecStart=/usr/lib/argvus-connect/argvus-connect-daemon
+Restart=on-failure
+RestartSec=5
+# fusermount3 is setuid: NoNewPrivileges= or a private mount namespace would
+# stop the mount from reaching the user's session.
+
+[Install]
+# `systemctl --user enable argvus-connect.service` (the "Start with the
+# session" action) mounts the drive at login.
+WantedBy=graphical-session.target

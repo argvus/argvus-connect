@@ -1,0 +1,26 @@
+[package]
+name = "argvus-connect-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Interface-independent client logic of ARGVUS Connect, shared by the GTK and TUI front ends"
+repository.workspace = true
+
+[lib]
+name = "argvus_connect_client"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-connect-core.workspace = true
+argvus-connect-ipc.workspace = true
+chrono.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

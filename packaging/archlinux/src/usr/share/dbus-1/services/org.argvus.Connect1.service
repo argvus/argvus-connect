@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.argvus.Connect1
+Exec=/usr/lib/argvus-connect/argvus-connect-daemon
+SystemdService=argvus-connect.service

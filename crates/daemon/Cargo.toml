@@ -1,0 +1,30 @@
+[package]
+name = "argvus-connect-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Background service of ARGVUS Connect: account, synchronization and FUSE mount"
+repository.workspace = true
+
+# Private executable: the package installs it in /usr/lib/argvus-connect and
+# systemd (or D-Bus activation) starts it. Users never call it directly.
+[[bin]]
+name = "argvus-connect-daemon"
+path = "src/main.rs"
+
+[dependencies]
+argvus-connect-cache.workspace = true
+argvus-connect-core.workspace = true
+argvus-connect-fs.workspace = true
+argvus-connect-google.workspace = true
+argvus-connect-ipc.workspace = true
+argvus-connect-sync.workspace = true
+env_logger.workspace = true
+libc.workspace = true
+log.workspace = true
+reqwest.workspace = true
+signal-hook.workspace = true
+thiserror.workspace = true
+zbus.workspace = true

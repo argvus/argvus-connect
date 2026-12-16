@@ -1,0 +1,75 @@
+# Maintainer: William C. Canin
+pkgname=argvus-connect
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="ARGVUS Connect: Google Drive on the Linux desktop through FUSE"
+arch=('x86_64')
+url="https://github.com/argvus/argvus-connect"
+license=('GPL-3.0-only')
+# Independent of the desktop: ARGVUS only adds its theme, language and the
+# `argvus connect` command.
+depends=(
+  'dbus'
+  'fuse3'
+  'gcc-libs'
+  'glib2'
+  'glibc'
+  'gtk4'
+  'hicolor-icon-theme'
+  'xdg-utils'
+)
+optdepends=(
+  'argvus: ARGVUS theme and language, and the argvus connect command'
+  'gnome-keyring: stores the Google sign-in (any Secret Service provider works)'
+)
+makedepends=('cargo')
+options=('!debug')
+# The shared crates come from a fixed argvus commit, so a rebuild of the same
+# release reads the same sources. Update it together with Cargo.lock.
+_argvus_commit=57e3693a3032af6b79579c963e1bc71ecc879b92
+source=(
+  "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+  "argvus-${_argvus_commit}.tar.gz::https://github.com/argvus/argvus/archive/${_argvus_commit}.tar.gz"
+)
+sha256sums=()
+
+_source_dir() {
+  printf '%s\n' "${srcdir}/${pkgname}-${pkgver}"
+}
+
+prepare() {
+  # The workspace reads shared crates from `../argvus/crates`.
+  ln -sfn "argvus-${_argvus_commit}" "${srcdir}/argvus"
+}
+
+build() {
+  cd "$(_source_dir)"
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${srcdir}=."
+  cargo build --workspace --release --locked
+}
+
+check() {
+  cd "$(_source_dir)"
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${srcdir}=."
+  cargo test --workspace --release --locked
+  "target/release/${pkgname}" --help >/dev/null
+}
+
+package() {
+  cd "$(_source_dir)"
+
+  # Public command; the ARGVUS dispatcher finds it on PATH for `argvus connect`.
+  install -Dm755 "target/release/${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+  # Private: systemd and D-Bus activation start it.
+  install -Dm755 "target/release/${pkgname}-daemon" \
+    "${pkgdir}/usr/lib/${pkgname}/${pkgname}-daemon"
+
+  # Unit, D-Bus activation, desktop entry, icons and i18n catalogs.
+  (
+    cd packaging/archlinux/src || exit 1
+    find usr -type f ! -name .gitkeep -exec install -Dm644 '{}' "${pkgdir}/{}" ';'
+  )
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+  install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
