@@ -1,7 +1,7 @@
 //! The published status and its change signal.
 
 use crate::service::ConnectService;
-use argvus_connect_ipc::{AccountState, MountState, Problem, Status, SyncState};
+use argvus_connect_ipc::{Access, AccountState, MountState, Problem, Status, SyncState};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use zbus::blocking::object_server::InterfaceRef;
 
@@ -53,6 +53,7 @@ fn initial_status() -> Status {
     login_url: String::new(),
     mount: MountState::Unmounted,
     mount_path: String::new(),
+    access: Access::ReadOnly,
     sync: SyncState::Idle,
     last_sync_unix: 0,
     entries: 0,

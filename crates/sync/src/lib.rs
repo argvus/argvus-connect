@@ -13,5 +13,6 @@ mod synchronizer;
 mod tree;
 
 pub use catalog::Catalog;
-pub use synchronizer::{LoadOrigin, SyncError, Synchronizer};
+pub use names::LINK_EXTENSION;
+pub use synchronizer::{LoadOrigin, LocalChanges, SyncError, Synchronizer};
 pub use tree::{Node, NodeKind, ROOT_INODE, Tree, TreeHandle};

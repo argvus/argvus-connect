@@ -1,7 +1,9 @@
 //! Google Drive API v3 client.
 
 use crate::endpoints::Endpoints;
-use crate::http::{excerpt, is_rate_limit_body, is_retryable, network_error, retry_after};
+use crate::http::{
+  excerpt, is_quota_body, is_rate_limit_body, is_retryable, network_error, retry_after,
+};
 use crate::tokens::{Credentials, TokenSource};
 use argvus_connect_core::model::{Change, ChangeBatch, EntryKind, RemoteEntry, RemoteId};
 use argvus_connect_core::provider::{CloudProvider, ProviderError};
@@ -11,10 +13,10 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use std::time::Duration;
 
-/// File fields requested in listings and change feeds.
-const FILE_FIELDS: &str =
+/// File fields requested in listings, change feeds and write answers.
+pub(crate) const FILE_FIELDS: &str =
   "id,name,mimeType,parents,size,md5Checksum,headRevisionId,modifiedTime,webViewLink,trashed";
-const FOLDER_MIME_TYPE: &str = "application/vnd.google-apps.folder";
+pub(crate) const FOLDER_MIME_TYPE: &str = "application/vnd.google-apps.folder";
 /// Prefix of Google-native types (Docs, Sheets, shortcuts…) that have no bytes to download.
 const NATIVE_MIME_PREFIX: &str = "application/vnd.google-apps.";
 const PAGE_SIZE: &str = "1000";
@@ -22,6 +24,16 @@ const MAXIMUM_ATTEMPTS: u32 = 4;
 const FIRST_BACKOFF: Duration = Duration::from_secs(1);
 /// A block download may take a while on a slow link.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Whether [`DriveProvider::send`] may send a request again by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Retry {
+  /// Rate limits, server errors and timeouts are retried with backoff.
+  Transient,
+  /// Only a rejected access token is retried. Upload parts use this: after a
+  /// failure they ask the session how much arrived instead of resending blindly.
+  AuthorizationOnly,
+}
 
 pub struct DriveProvider {
   http: Client,
@@ -44,20 +56,39 @@ impl DriveProvider {
     self
   }
 
-  fn url(&self, path: &str) -> String {
+  pub(crate) fn url(&self, path: &str) -> String {
     format!("{}/{path}", self.endpoints.drive)
+  }
+
+  pub(crate) fn upload_url(&self, path: &str) -> String {
+    format!("{}/{path}", self.endpoints.upload)
   }
 
   /// Sends a request built by `build`, with authorization and retries.
   ///
   /// A 401 refreshes the access token once; rate limits and server errors are
   /// retried with exponential backoff, honouring `Retry-After`.
-  fn send(&self, build: impl Fn(&Client) -> RequestBuilder) -> Result<Response, ProviderError> {
+  pub(crate) fn send(
+    &self,
+    build: impl Fn(&Client) -> RequestBuilder,
+  ) -> Result<Response, ProviderError> {
+    self.send_with(Retry::Transient, build)
+  }
+
+  /// [`Self::send`] with an explicit retry policy.
+  ///
+  /// 308 counts as an answer: a resumable upload session uses it for "part
+  /// received, send the next one".
+  pub(crate) fn send_with(
+    &self,
+    retry: Retry,
+    build: impl Fn(&Client) -> RequestBuilder,
+  ) -> Result<Response, ProviderError> {
     let mut backoff = FIRST_BACKOFF;
     let mut refreshed = false;
     for attempt in 1..=MAXIMUM_ATTEMPTS {
       let token = self.tokens.access_token()?;
-      let last_attempt = attempt == MAXIMUM_ATTEMPTS;
+      let last_attempt = attempt == MAXIMUM_ATTEMPTS || retry == Retry::AuthorizationOnly;
       let response = match build(&self.http).bearer_auth(token).send() {
         Ok(response) => response,
         Err(error) if !last_attempt && (error.is_timeout() || error.is_connect()) => {
@@ -69,7 +100,10 @@ impl DriveProvider {
         Err(error) => return Err(network_error(error)),
       };
       let status = response.status();
-      if status.is_success() || status == StatusCode::RANGE_NOT_SATISFIABLE {
+      if status.is_success()
+        || status == StatusCode::RANGE_NOT_SATISFIABLE
+        || status == StatusCode::PERMANENT_REDIRECT
+      {
         return Ok(response);
       }
       if status == StatusCode::UNAUTHORIZED {
@@ -93,13 +127,14 @@ impl DriveProvider {
         StatusCode::NOT_FOUND => ProviderError::NotFound(excerpt(&body)),
         StatusCode::TOO_MANY_REQUESTS => ProviderError::RateLimited,
         _ if rate_limited => ProviderError::RateLimited,
+        StatusCode::FORBIDDEN if is_quota_body(&body) => ProviderError::QuotaExceeded,
         _ => ProviderError::Protocol(format!("Drive API {status}: {}", excerpt(&body))),
       });
     }
     Err(ProviderError::RateLimited)
   }
 
-  fn get_json<T: DeserializeOwned>(
+  pub(crate) fn get_json<T: DeserializeOwned>(
     &self,
     path: &str,
     query: &[(&str, &str)],
@@ -114,7 +149,7 @@ impl DriveProvider {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct DriveFile {
+pub(crate) struct DriveFile {
   id: String,
   #[serde(default)]
   name: String,
@@ -183,7 +218,7 @@ struct AboutUser {
 
 /// Converts a Drive file to the shared model, or `None` for entries that
 /// cannot be shown (trashed, or a native document without a link).
-fn to_entry(file: DriveFile) -> Option<RemoteEntry> {
+pub(crate) fn to_entry(file: DriveFile) -> Option<RemoteEntry> {
   if file.trashed {
     return None;
   }

@@ -5,7 +5,10 @@
 
 use argvus_connect_core::config::GoogleClient;
 use argvus_connect_core::model::{Change, EntryKind, RemoteId};
-use argvus_connect_core::provider::{CloudProvider, ProviderError};
+use argvus_connect_core::provider::{
+  CloudProvider, CloudWriter, MetadataChange, ProviderError, StorageQuota, UPLOAD_PART_ALIGNMENT,
+  UploadTarget,
+};
 use argvus_connect_google::oauth::{CallbackPage, LoginError, PendingLogin, exchange_code};
 use argvus_connect_google::{Credentials, DriveProvider, Endpoints, http_client};
 use std::collections::HashMap;
@@ -23,6 +26,7 @@ struct Request {
   query: HashMap<String, String>,
   headers: HashMap<String, String>,
   form: HashMap<String, String>,
+  body: Vec<u8>,
 }
 
 fn decode(component: &str) -> String {
@@ -86,6 +90,7 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
     query: pairs(query),
     headers,
     form: pairs(&String::from_utf8_lossy(&body)),
+    body,
   })
 }
 
@@ -101,7 +106,153 @@ fn respond(mut stream: TcpStream, status: &str, extra_headers: &str, body: &[u8]
 /// Requests seen by the server, for assertions.
 type Log = Arc<Mutex<Vec<String>>>;
 
+/// The upload session the fake server holds.
+#[derive(Default)]
+struct FakeUpload {
+  name: String,
+  parent: String,
+  received: Vec<u8>,
+  /// Parts answered so far; the second one keeps only half of its bytes and
+  /// the third fails, so the client has to ask the session and resume.
+  parts: usize,
+}
+
+/// Answers the write calls: folders, resumable uploads, metadata, trash and quota.
+/// Returns `false` for requests it does not handle.
+fn serve_write(
+  stream: &TcpStream,
+  request: &Request,
+  base: &str,
+  upload: &mut Option<FakeUpload>,
+) -> bool {
+  let json = |status: &str, body: String| {
+    respond(
+      stream.try_clone().expect("stream"),
+      status,
+      "Content-Type: application/json\r\n",
+      body.as_bytes(),
+    );
+  };
+  let metadata: serde_json::Value = serde_json::from_slice(&request.body).unwrap_or_default();
+  match (request.method.as_str(), request.path.as_str()) {
+    ("POST", "/upload/files") => {
+      assert_eq!(request.query["uploadType"], "resumable");
+      *upload = Some(FakeUpload {
+        name: metadata["name"].as_str().expect("name").to_owned(),
+        parent: metadata["parents"][0].as_str().expect("parent").to_owned(),
+        ..FakeUpload::default()
+      });
+      respond(
+        stream.try_clone().expect("stream"),
+        "200 OK",
+        &format!("Location: {base}/session/1\r\n"),
+        b"",
+      );
+    }
+    ("PUT", "/session/1") => {
+      let session = upload.as_mut().expect("an open session");
+      let range = request.headers["content-range"].clone();
+      let (span, total) = range
+        .strip_prefix("bytes ")
+        .and_then(|range| range.split_once('/'))
+        .expect("content range");
+      if span != "*" {
+        let start: usize = span
+          .split_once('-')
+          .expect("span")
+          .0
+          .parse()
+          .expect("start");
+        assert_eq!(start, session.received.len(), "parts arrive in order");
+        session.parts += 1;
+        match session.parts {
+          2 => {
+            let half = request.body.len() / 2;
+            session.received.extend_from_slice(&request.body[..half]);
+          }
+          3 => {
+            json("503 Service Unavailable", "{}".to_owned());
+            return true;
+          }
+          _ => session.received.extend_from_slice(&request.body),
+        }
+      }
+      let complete = total.parse::<usize>().ok() == Some(session.received.len());
+      if complete {
+        json(
+          "200 OK",
+          format!(
+            r#"{{"id":"new-file","name":"{}","mimeType":"application/octet-stream","parents":["{}"],
+                "size":"{}","md5Checksum":"m{}"}}"#,
+            session.name,
+            session.parent,
+            session.received.len(),
+            session
+              .received
+              .iter()
+              .map(|byte| u64::from(*byte))
+              .sum::<u64>()
+          ),
+        );
+      } else {
+        let range = match session.received.len() {
+          0 => String::new(),
+          length => format!("Range: bytes=0-{}\r\n", length - 1),
+        };
+        respond(
+          stream.try_clone().expect("stream"),
+          "308 Resume Incomplete",
+          &range,
+          b"",
+        );
+      }
+    }
+    ("POST", "/drive/files") => json(
+      "200 OK",
+      format!(
+        r#"{{"id":"new-folder","name":"{}","mimeType":"{}","parents":["{}"]}}"#,
+        metadata["name"].as_str().expect("name"),
+        metadata["mimeType"].as_str().expect("mime type"),
+        metadata["parents"][0].as_str().expect("parent"),
+      ),
+    ),
+    ("PATCH", "/drive/files/hello") if metadata["trashed"] == true => {
+      json("200 OK", r#"{"id":"hello"}"#.to_owned());
+    }
+    ("PATCH", "/drive/files/hello") => {
+      let parent = request
+        .query
+        .get("addParents")
+        .cloned()
+        .unwrap_or_else(|| "docs".to_owned());
+      assert_eq!(
+        request.query.get("removeParents").map(String::as_str),
+        Some("docs")
+      );
+      json(
+        "200 OK",
+        format!(
+          r#"{{"id":"hello","name":"{}","mimeType":"text/plain","parents":["{parent}"],
+              "size":"25","md5Checksum":"h1","modifiedTime":"{}"}}"#,
+          metadata["name"].as_str().unwrap_or("hello.txt"),
+          metadata["modifiedTime"]
+            .as_str()
+            .unwrap_or("2024-01-01T00:00:00Z"),
+        ),
+      );
+    }
+    ("GET", "/drive/about") if request.query["fields"].starts_with("storageQuota") => json(
+      "200 OK",
+      r#"{"storageQuota":{"limit":"16106127360","usage":"1073741824"}}"#.to_owned(),
+    ),
+    _ => return false,
+  }
+  true
+}
+
 fn serve(listener: TcpListener, log: Log) {
+  let base = format!("http://{}", listener.local_addr().expect("address"));
+  let mut upload = None;
   for stream in listener.incoming() {
     let Ok(stream) = stream else { continue };
     let Some(request) = read_request(&stream) else {
@@ -136,7 +287,8 @@ fn serve(listener: TcpListener, log: Log) {
         {
           json(
             stream,
-            r#"{"access_token":"at1","expires_in":3600,"refresh_token":"rt1"}"#,
+            r#"{"access_token":"at1","expires_in":3600,"refresh_token":"rt1",
+                "scope":"https://www.googleapis.com/auth/drive"}"#,
           );
         }
         Some("refresh_token") if form.get("refresh_token").map(String::as_str) == Some("rt1") => {
@@ -154,6 +306,9 @@ fn serve(listener: TcpListener, log: Log) {
 
     if !(authorization == "Bearer at1" || authorization == "Bearer at2") {
       respond(stream, "401 Unauthorized", "", b"{}");
+      continue;
+    }
+    if serve_write(&stream, &request, &base, &mut upload) {
       continue;
     }
     match (
@@ -221,6 +376,7 @@ fn start_server() -> (Endpoints, Log) {
       authorization: format!("{base}/auth"),
       token: format!("{base}/token"),
       drive: format!("{base}/drive"),
+      upload: format!("{base}/upload"),
     },
     log,
   )
@@ -274,6 +430,7 @@ fn signs_in_lists_follows_changes_and_reads_ranges() {
   let code = waiter.join().expect("join").expect("authorization code");
   let grant = exchange_code(&http, &endpoints, &client(), code).expect("exchange");
   assert_eq!(grant.refresh_token, "rt1");
+  assert!(grant.writable, "the drive scope was granted");
 
   // A stale access token forces one refresh with the stored refresh token.
   let provider = DriveProvider::new(
@@ -323,6 +480,91 @@ fn signs_in_lists_follows_changes_and_reads_ranges() {
     provider.read_range(&RemoteId::from("missing"), 0, 4),
     Err(ProviderError::NotFound(_))
   ));
+}
+
+#[test]
+fn creates_uploads_moves_and_trashes() {
+  let (endpoints, _) = start_server();
+  let provider = DriveProvider::new(
+    http_client().expect("client"),
+    endpoints,
+    Credentials {
+      client: client(),
+      refresh_token: "rt1".to_owned(),
+    },
+  )
+  .with_access_token("at1".to_owned(), Duration::from_secs(3600));
+
+  let folder = provider
+    .create_folder(&RemoteId::from("root"), "Projects")
+    .expect("folder");
+  assert_eq!(folder.kind, EntryKind::Folder);
+  assert_eq!(folder.parent, Some(RemoteId::from("root")));
+
+  let part = UPLOAD_PART_ALIGNMENT as usize;
+  let content: Vec<u8> = (0..2 * part + 100)
+    .map(|index| (index % 251) as u8)
+    .collect();
+  let session = provider
+    .start_upload(
+      &UploadTarget::New {
+        parent: RemoteId::from("new-folder"),
+        name: "data.bin".to_owned(),
+      },
+      Some(1_714_557_600),
+    )
+    .expect("session");
+  assert!(
+    provider
+      .upload_part(&session, 0, &content[..part], None)
+      .expect("first part")
+      .is_none()
+  );
+  // The fake keeps half of this part, then fails once: the client resumes.
+  assert!(
+    provider
+      .upload_part(&session, part as u64, &content[part..2 * part], None)
+      .expect("second part")
+      .is_none()
+  );
+  let total = content.len() as u64;
+  let file = provider
+    .upload_part(&session, 2 * part as u64, &content[2 * part..], Some(total))
+    .expect("last part")
+    .expect("finished file");
+  let checksum: u64 = content.iter().map(|byte| u64::from(*byte)).sum();
+  assert_eq!(
+    file.kind,
+    EntryKind::File {
+      size: total,
+      revision: format!("m{checksum}"),
+    },
+    "every byte arrived once, in order"
+  );
+  assert_eq!(file.name, "data.bin");
+
+  let moved = provider
+    .update(
+      &RemoteId::from("hello"),
+      &MetadataChange {
+        name: Some("moved.txt".to_owned()),
+        parent: Some((RemoteId::from("docs"), RemoteId::from("new-folder"))),
+        modified_unix: Some(1_714_557_600),
+      },
+    )
+    .expect("move");
+  assert_eq!(moved.name, "moved.txt");
+  assert_eq!(moved.parent, Some(RemoteId::from("new-folder")));
+  assert_eq!(moved.modified_unix, 1_714_557_600);
+
+  provider.trash(&RemoteId::from("hello")).expect("trash");
+  assert_eq!(
+    provider.quota().expect("quota"),
+    StorageQuota {
+      used: 1_073_741_824,
+      limit: Some(16_106_127_360),
+    }
+  );
 }
 
 #[test]

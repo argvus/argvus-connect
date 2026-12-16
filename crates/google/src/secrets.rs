@@ -12,6 +12,11 @@ use std::collections::HashMap;
 const ATTRIBUTE_APPLICATION: &str = "application";
 const ATTRIBUTE_PROVIDER: &str = "provider";
 const ATTRIBUTE_ACCOUNT: &str = "account";
+/// Permission granted at sign-in. Items saved before writing existed have no
+/// such attribute: they hold a read-only sign-in.
+const ATTRIBUTE_ACCESS: &str = "access";
+const ACCESS_READ_WRITE: &str = "read-write";
+const ACCESS_READ_ONLY: &str = "read-only";
 const APPLICATION: &str = argvus_connect_core::APPLICATION_ID;
 const PROVIDER: &str = "google-drive";
 const ITEM_LABEL: &str = "ARGVUS Connect: Google Drive";
@@ -52,6 +57,8 @@ impl From<secret_service::Error> for SecretError {
 pub struct StoredAccount {
   pub email: String,
   pub refresh_token: String,
+  /// Whether the sign-in allows changing the drive.
+  pub writable: bool,
 }
 
 /// Where the refresh token lives. The daemon uses [`SecretServiceStore`];
@@ -80,15 +87,15 @@ impl SecretStore for SecretServiceStore {
       return Ok(None);
     };
     item.ensure_unlocked()?;
-    let email = item
-      .get_attributes()?
-      .remove(ATTRIBUTE_ACCOUNT)
-      .unwrap_or_default();
+    let mut attributes = item.get_attributes()?;
+    let email = attributes.remove(ATTRIBUTE_ACCOUNT).unwrap_or_default();
+    let writable = attributes.get(ATTRIBUTE_ACCESS).map(String::as_str) == Some(ACCESS_READ_WRITE);
     let refresh_token = String::from_utf8(item.get_secret()?)
       .map_err(|_| SecretError::Failed("the stored token is not UTF-8".to_owned()))?;
     Ok(Some(StoredAccount {
       email,
       refresh_token,
+      writable,
     }))
   }
 
@@ -103,6 +110,14 @@ impl SecretStore for SecretServiceStore {
     collection.ensure_unlocked()?;
     let mut attributes = search_attributes();
     attributes.insert(ATTRIBUTE_ACCOUNT, &account.email);
+    attributes.insert(
+      ATTRIBUTE_ACCESS,
+      if account.writable {
+        ACCESS_READ_WRITE
+      } else {
+        ACCESS_READ_ONLY
+      },
+    );
     collection.create_item(
       ITEM_LABEL,
       attributes,

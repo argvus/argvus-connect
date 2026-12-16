@@ -72,6 +72,8 @@ pub struct TokenGrant {
   pub access_token: String,
   pub expires_in: Duration,
   pub refresh_token: String,
+  /// Whether the user granted the permission to change the drive.
+  pub writable: bool,
 }
 
 /// A sign-in waiting for the browser.
@@ -98,7 +100,7 @@ impl PendingLogin {
         ("client_id", client.client_id.as_str()),
         ("redirect_uri", redirect_uri.as_str()),
         ("response_type", "code"),
-        ("scope", crate::DRIVE_READONLY_SCOPE),
+        ("scope", crate::DRIVE_SCOPE),
         ("code_challenge", code_challenge(&verifier).as_str()),
         ("code_challenge_method", "S256"),
         ("state", state.as_str()),
@@ -186,6 +188,9 @@ struct TokenResponse {
   access_token: String,
   expires_in: u64,
   refresh_token: Option<String>,
+  /// Granted scopes, space-separated. RFC 6749 lets the server leave it out
+  /// when it granted exactly what was asked.
+  scope: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -216,10 +221,15 @@ pub fn exchange_code(
   let refresh_token = token
     .refresh_token
     .ok_or_else(|| ProviderError::Protocol("the token response has no refresh token".to_owned()))?;
+  let writable = token
+    .scope
+    .as_deref()
+    .is_none_or(crate::grants_write_access);
   Ok(TokenGrant {
     access_token: token.access_token,
     expires_in: Duration::from_secs(token.expires_in),
     refresh_token,
+    writable,
   })
 }
 
@@ -394,7 +404,7 @@ mod tests {
     assert_eq!(query["code_challenge_method"], "S256");
     assert_eq!(query["code_challenge"], code_challenge(&login.verifier));
     assert_eq!(query["access_type"], "offline");
-    assert_eq!(query["scope"], crate::DRIVE_READONLY_SCOPE);
+    assert_eq!(query["scope"], crate::DRIVE_SCOPE);
     assert!(query["redirect_uri"].starts_with("http://127.0.0.1:"));
     assert!(
       !query.contains_key("client_secret"),

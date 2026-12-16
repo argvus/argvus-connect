@@ -61,6 +61,19 @@ impl Catalog {
     &self.inodes
   }
 
+  /// A fresh inode for an entry that does not exist remotely yet (a file
+  /// being written). [`Self::adopt_inode`] gives it to the entry once created.
+  pub(crate) fn reserve_inode(&mut self) -> u64 {
+    let inode = self.next_inode;
+    self.next_inode += 1;
+    inode
+  }
+
+  /// Makes `id` use `inode`, so the kernel keeps seeing the same file.
+  pub(crate) fn adopt_inode(&mut self, id: RemoteId, inode: u64) {
+    self.inodes.insert(id, inode);
+  }
+
   /// Applies a change batch. Returns whether anything changed.
   pub fn apply(&mut self, changes: Vec<Change>) -> bool {
     let mut changed = false;
@@ -95,6 +108,7 @@ impl Catalog {
     let mut pending: VecDeque<(&RemoteId, u64)> = VecDeque::from([(&self.root_id, ROOT_INODE)]);
     let mut root = Node {
       inode: ROOT_INODE,
+      id: self.root_id.clone(),
       parent: ROOT_INODE,
       name: String::new(),
       kind: NodeKind::Folder {
@@ -157,7 +171,6 @@ impl Catalog {
             }
           }
           EntryKind::File { size, revision } => NodeKind::File {
-            id: entry.id.clone(),
             size: *size,
             revision: revision.clone(),
           },
@@ -170,6 +183,7 @@ impl Catalog {
           inode,
           Node {
             inode,
+            id: entry.id.clone(),
             parent: folder_inode,
             name,
             kind,
@@ -290,10 +304,7 @@ mod tests {
       names(&tree, ROOT_INODE),
       ["photo (2).jpg", "photo (3).jpg", "photo.jpg"]
     );
-    let id_of = |name: &str| match &tree.lookup(ROOT_INODE, name).expect(name).kind {
-      NodeKind::File { id, .. } => id.as_str().to_owned(),
-      other => panic!("unexpected {other:?}"),
-    };
+    let id_of = |name: &str| tree.lookup(ROOT_INODE, name).expect(name).id.0.clone();
     assert_eq!(
       id_of("photo.jpg"),
       "a",

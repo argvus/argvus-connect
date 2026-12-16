@@ -18,6 +18,8 @@ const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 pub struct SignedIn {
   pub email: String,
   pub provider: Arc<DriveProvider>,
+  /// Whether the user granted the permission to change the drive.
+  pub writable: bool,
   /// Whether the token reached the keyring. Without it the account still
   /// works until the daemon stops.
   pub stored: Result<(), SecretError>,
@@ -67,10 +69,15 @@ fn complete(login: PendingLogin, context: LoginContext) -> Result<SignedIn, Logi
   let stored = context.secrets.save(&StoredAccount {
     email: email.clone(),
     refresh_token: grant.refresh_token,
+    writable: grant.writable,
   });
+  if !grant.writable {
+    log::info!("the sign-in did not grant write access; the folder stays read-only");
+  }
   Ok(SignedIn {
     email,
     provider: Arc::new(provider),
+    writable: grant.writable,
     stored,
   })
 }

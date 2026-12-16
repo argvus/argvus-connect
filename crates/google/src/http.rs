@@ -36,6 +36,11 @@ pub(crate) fn is_rate_limit_body(body: &str) -> bool {
   body.contains("rateLimitExceeded") || body.contains("userRateLimitExceeded")
 }
 
+/// Google reports a full drive as 403 with this reason.
+pub(crate) fn is_quota_body(body: &str) -> bool {
+  body.contains("storageQuotaExceeded")
+}
+
 /// Seconds from the `Retry-After` header, when the server sent one.
 pub(crate) fn retry_after(response: &Response) -> Option<Duration> {
   response

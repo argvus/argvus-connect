@@ -53,6 +53,8 @@ pub struct MountSettings {
   pub path: Option<PathBuf>,
   /// Mount the drive as soon as the daemon starts with a signed-in account.
   pub automount: bool,
+  /// Refuse every change, even when the sign-in allows writing.
+  pub read_only: bool,
 }
 
 impl Default for MountSettings {
@@ -60,6 +62,7 @@ impl Default for MountSettings {
     Self {
       path: None,
       automount: true,
+      read_only: false,
     }
   }
 }
@@ -225,6 +228,7 @@ mod tests {
     assert_eq!(loaded.cache_limit_bytes(), 512 * MIB);
     assert_eq!(loaded.sync, SyncSettings::default());
     assert!(loaded.mount.automount);
+    assert!(!loaded.mount.read_only, "writing is on by default");
   }
 
   #[test]

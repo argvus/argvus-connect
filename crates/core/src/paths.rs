@@ -4,7 +4,8 @@
 //! of the desktop, so a user who also runs ARGVUS finds them in one place:
 //!
 //! - `$XDG_CONFIG_HOME/argvus/connect/config.toml`: configuration;
-//! - `$XDG_CACHE_HOME/argvus/connect/`: index snapshots and file blocks.
+//! - `$XDG_CACHE_HOME/argvus/connect/`: index snapshots, file blocks and the
+//!   anonymous files of uploads in progress.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -77,6 +78,12 @@ impl Paths {
   /// Directory of the file blocks downloaded for reading.
   pub fn blocks_dir(&self) -> PathBuf {
     self.cache_dir.join("blocks")
+  }
+
+  /// Directory of the anonymous files that hold uploads written out of order.
+  /// They have no name, so nothing is left behind, not even after a crash.
+  pub fn uploads_dir(&self) -> PathBuf {
+    self.cache_dir.join("uploads")
   }
 
   /// Snapshot of the remote file index, so a restart does not list the whole drive again.

@@ -6,8 +6,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// FUSE worker threads. Reads block on downloads, so several run in parallel.
-const WORKER_THREADS: usize = 4;
+/// FUSE worker threads. Reads block on downloads and closes on uploads, so
+/// several run in parallel and one long upload does not stop the listing.
+const WORKER_THREADS: usize = 8;
 /// Source name shown by `mount` and `findmnt`.
 const FILESYSTEM_NAME: &str = "argvus-connect";
 const FILESYSTEM_SUBTYPE: &str = "google-drive";
@@ -44,7 +45,8 @@ impl MountHandle {
   }
 }
 
-/// Mounts `filesystem` read-only at `path`, creating the directory when missing.
+/// Mounts `filesystem` at `path`, creating the directory when missing. The
+/// mount is read-only unless the filesystem accepts writes.
 pub fn mount(filesystem: DriveFs, path: &Path) -> Result<MountHandle, MountError> {
   if is_stale_mount(path) {
     cleanup_stale_mount(path);
@@ -68,7 +70,11 @@ pub fn mount(filesystem: DriveFs, path: &Path) -> Result<MountHandle, MountError
   }
 
   let mut options = vec![
-    MountOption::RO,
+    if filesystem.is_writable() {
+      MountOption::RW
+    } else {
+      MountOption::RO
+    },
     MountOption::NoDev,
     MountOption::NoSuid,
     MountOption::NoExec,

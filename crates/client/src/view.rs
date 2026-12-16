@@ -2,7 +2,7 @@
 
 use crate::format::{format_bytes, format_timestamp};
 use argvus_connect_core::texts::Texts;
-use argvus_connect_ipc::{AccountState, MountState, Problem, Status, SyncState};
+use argvus_connect_ipc::{Access, AccountState, MountState, Problem, Status, SyncState};
 
 /// How a row should be emphasized.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,6 +104,17 @@ fn rows(status: &Status, texts: &Texts) -> Vec<StatusRow> {
       value: mount.0,
       tone: mount.1,
     });
+    let access = match status.access {
+      Access::ReadWrite => (texts.tr("access.read_write"), Tone::Normal),
+      Access::ReadOnly => (texts.tr("access.read_only"), Tone::Normal),
+      Access::NeedsSignIn => (texts.tr("access.needs_sign_in"), Tone::Warning),
+    };
+    rows.push(StatusRow {
+      icon: "document-edit-symbolic",
+      label: texts.tr("row.access"),
+      value: access.0,
+      tone: access.1,
+    });
     rows.push(StatusRow {
       icon: "document-open-recent-symbolic",
       label: texts.tr("row.sync"),
@@ -135,6 +146,7 @@ pub fn problem_text(status: &Status, texts: &Texts) -> Option<String> {
     Problem::MountFailed => "problem.mount_failed",
     Problem::MountBusy => "problem.mount_busy",
     Problem::Cache => "problem.cache",
+    Problem::ChangeFailed => "problem.change_failed",
   };
   Some(texts.tr_args(key, [("detail", status.problem_detail.clone())]))
 }

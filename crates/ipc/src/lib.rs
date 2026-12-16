@@ -44,6 +44,20 @@ pub enum SyncState {
   Failed,
 }
 
+/// Whether the mounted folder accepts changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[zvariant(signature = "s")]
+#[serde(rename_all = "kebab-case")]
+pub enum Access {
+  /// New files, folders, renames, moves and trash reach the drive.
+  ReadWrite,
+  /// The configuration asks for a read-only folder, or no account is signed in.
+  ReadOnly,
+  /// The sign-in did not grant the permission to change the drive: signing in
+  /// again (and allowing it on the consent page) makes the folder writable.
+  NeedsSignIn,
+}
+
 /// The last problem the daemon hit. Interfaces translate it; the detail is
 /// technical text for logs and advanced users.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -68,6 +82,8 @@ pub enum Problem {
   /// Files on the mount are still open, so it cannot be unmounted.
   MountBusy,
   Cache,
+  /// Google Drive refused a change made in the folder; the detail names it.
+  ChangeFailed,
 }
 
 /// Everything an interface shows about the daemon.
@@ -81,6 +97,7 @@ pub struct Status {
   pub mount: MountState,
   /// Where the drive is (or will be) mounted.
   pub mount_path: String,
+  pub access: Access,
   pub sync: SyncState,
   /// Last successful synchronization, in seconds since the Unix epoch; 0 for never.
   pub last_sync_unix: i64,
@@ -146,7 +163,9 @@ mod tests {
 
   #[test]
   fn status_has_a_stable_dbus_signature() {
-    // Changing this signature breaks every client: bump the interface name instead.
-    assert_eq!(Status::SIGNATURE.to_string(), "(ssssssxtttss)");
+    // Changing this signature breaks every client that is not rebuilt with
+    // the daemon. All of them ship in this package; once another one exists,
+    // bump the interface name instead.
+    assert_eq!(Status::SIGNATURE.to_string(), "(sssssssxtttss)");
   }
 }

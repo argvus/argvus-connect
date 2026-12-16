@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 authors.workspace = true
-description = "Read-only FUSE3 filesystem of ARGVUS Connect"
+description = "FUSE3 filesystem of ARGVUS Connect"
 repository.workspace = true
 
 [lib]
@@ -20,7 +20,6 @@ argvus-connect-sync.workspace = true
 fuser.workspace = true
 libc.workspace = true
 log.workspace = true
-thiserror.workspace = true
-
-[dev-dependencies]
+# Anonymous (O_TMPFILE) files for uploads written out of order.
 tempfile.workspace = true
+thiserror.workspace = true

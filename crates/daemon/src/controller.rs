@@ -12,13 +12,15 @@ use crate::sync_worker::{self, SyncHandle, SyncReport};
 use argvus_connect_cache::{BlockCache, BlockReader};
 use argvus_connect_core::config::{Config, ConfigError, GoogleClient};
 use argvus_connect_core::paths::Paths;
-use argvus_connect_core::provider::{CloudProvider, ProviderError};
+use argvus_connect_core::provider::{CloudProvider, CloudWriter, ProviderError};
 use argvus_connect_core::texts::Texts;
-use argvus_connect_fs::{DriveFs, MountError, MountHandle, TreeHandle};
+use argvus_connect_fs::{DriveFs, LocalChanges, MountError, MountHandle, TreeHandle, WriteAccess};
 use argvus_connect_google::oauth::{CallbackPage, LoginError, PendingLogin};
 use argvus_connect_google::secrets::{SecretError, SecretServiceStore, SecretStore, StoredAccount};
 use argvus_connect_google::{Credentials, DriveProvider, Endpoints, http_client};
-use argvus_connect_ipc::{AccountState, ConnectError, MountState, Problem, Status, SyncState};
+use argvus_connect_ipc::{
+  Access, AccountState, ConnectError, MountState, Problem, Status, SyncState,
+};
 use argvus_connect_sync::{SyncError, Synchronizer};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -74,6 +76,11 @@ pub enum Command {
     result: Result<SyncReport, SyncError>,
     index_ready: bool,
   },
+  /// Google Drive refused a change made in the mounted folder.
+  ChangeFailed {
+    generation: u64,
+    detail: String,
+  },
   Shutdown,
 }
 
@@ -81,6 +88,9 @@ pub enum Command {
 struct ActiveAccount {
   generation: u64,
   provider: Arc<dyn CloudProvider>,
+  /// `None` when the sign-in did not grant write access.
+  writer: Option<Arc<dyn CloudWriter>>,
+  changes: LocalChanges,
   tree: TreeHandle,
   sync: SyncHandle,
   index_ready: bool,
@@ -225,6 +235,11 @@ impl Controller {
         result,
         index_ready,
       } => self.sync_finished(generation, result, index_ready),
+      Command::ChangeFailed { generation, detail } => {
+        if self.is_current(generation) {
+          self.set_problem(Problem::ChangeFailed, detail);
+        }
+      }
       Command::Shutdown => {}
     }
   }
@@ -298,7 +313,7 @@ impl Controller {
             refresh_token: stored.refresh_token,
           },
         );
-        self.activate(stored.email, Arc::new(provider));
+        self.activate(stored.email, Arc::new(provider), stored.writable);
       }
       Ok(None) => {}
       Err(error) => self.secret_problem(&error),
@@ -366,7 +381,7 @@ impl Controller {
           self.deactivate(true);
           self.clear_blocks();
         }
-        self.activate(signed_in.email, signed_in.provider);
+        self.activate(signed_in.email, signed_in.provider, signed_in.writable);
         if let Err(error) = signed_in.stored {
           self.secret_problem(&error);
         }
@@ -390,8 +405,10 @@ impl Controller {
     }
   }
 
-  fn activate(&mut self, email: String, provider: Arc<dyn CloudProvider>) {
+  fn activate(&mut self, email: String, drive: Arc<DriveProvider>, writable: bool) {
     self.generation += 1;
+    let provider: Arc<dyn CloudProvider> = drive.clone();
+    let writer: Option<Arc<dyn CloudWriter>> = writable.then_some(drive);
     let tree = TreeHandle::default();
     let synchronizer = Synchronizer::new(
       Arc::clone(&provider),
@@ -399,6 +416,7 @@ impl Controller {
       self.paths.index_snapshot(),
       tree.clone(),
     );
+    let changes = synchronizer.local_changes();
     let interval = Duration::from_secs(self.config.sync.poll_interval_seconds);
     let sync = match sync_worker::spawn(
       synchronizer,
@@ -418,12 +436,16 @@ impl Controller {
     self.account = Some(ActiveAccount {
       generation: self.generation,
       provider,
+      writer,
+      changes,
       tree,
       sync,
       index_ready: false,
     });
     self.mount_wanted = self.config.mount.automount;
+    let access = self.access();
     self.board.update(|status| {
+      status.access = access;
       status.account = AccountState::SignedIn;
       status.account_name = email;
       status.login_url.clear();
@@ -441,6 +463,7 @@ impl Controller {
       account.sync.stop(purge_snapshot);
     }
     self.board.update(|status| {
+      status.access = Access::ReadOnly;
       status.account_name.clear();
       status.sync = SyncState::Idle;
       status.entries = 0;
@@ -540,6 +563,16 @@ impl Controller {
     self.config.mount_point(self.paths.default_mount_point())
   }
 
+  /// Whether the folder of the current account accepts changes.
+  fn access(&self) -> Access {
+    match &self.account {
+      _ if self.config.mount.read_only => Access::ReadOnly,
+      Some(account) if account.writer.is_some() => Access::ReadWrite,
+      Some(_) => Access::NeedsSignIn,
+      None => Access::ReadOnly,
+    }
+  }
+
   fn request_mount(&mut self) -> Result<(), ConnectError> {
     if self.mount.is_some() {
       return Ok(());
@@ -567,7 +600,22 @@ impl Controller {
       return Err(not_signed_in());
     };
     let reader = Arc::new(BlockReader::new(cache, Arc::clone(&account.provider)));
-    let filesystem = DriveFs::new(account.tree.clone(), reader);
+    let mut filesystem = DriveFs::new(account.tree.clone(), reader);
+    if let Some(writer) = &account.writer
+      && !self.config.mount.read_only
+    {
+      let commands = self.commands.clone();
+      let generation = account.generation;
+      filesystem = filesystem.with_writes(WriteAccess {
+        writer: Arc::clone(writer),
+        changes: account.changes.clone(),
+        spool_dir: self.paths.uploads_dir(),
+        on_failure: Arc::new(move |detail| {
+          // A closed channel means the daemon is exiting.
+          let _ = commands.send(Command::ChangeFailed { generation, detail });
+        }),
+      });
+    }
     let path = self.mount_path();
     match argvus_connect_fs::mount(filesystem, &path) {
       Ok(handle) => {

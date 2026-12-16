@@ -10,19 +10,24 @@ pub const ROOT_INODE: u64 = 1;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NodeKind {
   /// Children by file name, sorted so directory listings are stable.
-  Folder { children: BTreeMap<String, u64> },
+  Folder {
+    children: BTreeMap<String, u64>,
+  },
   File {
-    id: RemoteId,
     size: u64,
     revision: String,
   },
   /// A desktop link generated locally; `content` is the whole file.
-  Link { content: Arc<str> },
+  Link {
+    content: Arc<str>,
+  },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
   pub inode: u64,
+  /// The provider's ID of the entry; the root folder has the drive root's ID.
+  pub id: RemoteId,
   pub parent: u64,
   pub name: String,
   pub kind: NodeKind,

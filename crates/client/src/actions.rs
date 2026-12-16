@@ -1,7 +1,7 @@
 //! What the user can do, and when.
 
 use crate::worker::ClientRequest;
-use argvus_connect_ipc::{AccountState, MountState, Status};
+use argvus_connect_ipc::{Access, AccountState, MountState, Status};
 
 /// What running an action means for an interface.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +160,10 @@ pub fn available_actions(status: &Status, autostart: Option<bool>) -> Vec<Action
         MountState::Mounting => actions.push(Action::Unmount),
         MountState::Unmounted => actions.push(Action::Mount),
       }
+      // A sign-in without write permission is replaced by signing in again.
+      if status.access == Access::NeedsSignIn {
+        actions.push(Action::SignIn);
+      }
       actions.push(Action::SyncNow);
     }
   }
@@ -195,6 +199,7 @@ mod tests {
       login_url: String::new(),
       mount,
       mount_path: "/home/user/Google Drive".to_owned(),
+      access: Access::ReadWrite,
       sync: SyncState::Idle,
       last_sync_unix: 0,
       entries: 0,
@@ -231,6 +236,17 @@ mod tests {
         Action::Configure,
         Action::SignOut,
       ]
+    );
+  }
+
+  #[test]
+  fn a_sign_in_without_write_permission_offers_signing_in_again() {
+    let mut read_only = status(AccountState::SignedIn, MountState::Mounted, 0);
+    read_only.access = Access::NeedsSignIn;
+    let actions = available_actions(&read_only, None);
+    assert_eq!(
+      actions[..3],
+      [Action::OpenFolder, Action::Unmount, Action::SignIn]
     );
   }
 
