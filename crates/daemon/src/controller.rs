@@ -87,6 +87,7 @@ pub enum Command {
 /// The signed-in account and its synchronization.
 struct ActiveAccount {
   generation: u64,
+  email: String,
   provider: Arc<dyn CloudProvider>,
   /// `None` when the sign-in did not grant write access.
   writer: Option<Arc<dyn CloudWriter>>,
@@ -376,12 +377,24 @@ impl Controller {
         if let Err(error) = &signed_in.stored {
           log::warn!("the authorization was not stored: {error}");
         }
-        // Signing in with another account replaces the current one entirely.
-        if self.account.is_some() {
-          self.deactivate(true);
-          self.clear_blocks();
+        let mut remount = false;
+        match &self.account {
+          // Signing in again with the same account (for example to allow
+          // changes) keeps its index and cache, and a mounted folder comes
+          // back mounted: only the authorization changes.
+          Some(account) if account.email == signed_in.email => {
+            remount = self.mount.is_some();
+            self.deactivate(false);
+          }
+          // Another account replaces the current one entirely.
+          Some(_) => {
+            self.deactivate(true);
+            self.clear_blocks();
+          }
+          None => {}
         }
         self.activate(signed_in.email, signed_in.provider, signed_in.writable);
+        self.mount_wanted |= remount;
         if let Err(error) = signed_in.stored {
           self.secret_problem(&error);
         }
@@ -435,6 +448,7 @@ impl Controller {
     log::info!("signed in as {email}");
     self.account = Some(ActiveAccount {
       generation: self.generation,
+      email: email.clone(),
       provider,
       writer,
       changes,
