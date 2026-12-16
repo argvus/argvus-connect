@@ -90,7 +90,7 @@ argvus-connect unmount
 | 命令 | 结果 |
 |---|---|
 | `argvus-connect` | 有显示环境时打开 GTK 窗口，否则打开终端界面。 |
-| `argvus-connect --gui` | 打开 GTK 窗口。 |
+| `argvus-connect --gui` | 打开 GTK 窗口。窗口以 `1380 × 840` 打开，与 ARGVUS 控制中心的尺寸相同；在 ARGVUS 中，窗口为浮动并居中显示在屏幕上。 |
 | `argvus-connect --tui` | 打开终端界面。在终端之外启动时，若已安装 ARGVUS，则通过 `argvus tui-terminal` 打开一个终端窗口。 |
 | `argvus-connect status [--json]` | 显示账户、挂载、更新和缓存。`--json` 以 JSON 格式输出状态。 |
 | `argvus-connect configure` | 设置 Google 客户端（`--client-id` 与 `--client-secret`，或 `--credentials-file`）。 |

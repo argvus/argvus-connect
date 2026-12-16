@@ -90,7 +90,7 @@ argvus-connect unmount
 | Komut | Sonuç |
 |---|---|
 | `argvus-connect` | Ekran varsa GTK penceresini açar. Yoksa terminal arayüzünü açar. |
-| `argvus-connect --gui` | GTK penceresini açar. |
+| `argvus-connect --gui` | GTK penceresini açar. Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. |
 | `argvus-connect --tui` | Terminal arayüzünü açar. Bir terminalin dışından başlatılırsa ve ARGVUS kuruluysa `argvus tui-terminal` aracılığıyla bir terminal penceresi açar. |
 | `argvus-connect status [--json]` | Hesabı, bağlamayı, güncellemeleri ve önbelleği gösterir. `--json` durumu JSON olarak yazdırır. |
 | `argvus-connect configure` | Google istemcisini ayarlar (`--client-id` ile `--client-secret`, ya da `--credentials-file`). |

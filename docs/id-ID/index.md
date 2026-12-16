@@ -90,7 +90,7 @@ argvus-connect unmount
 | Perintah | Hasil |
 |---|---|
 | `argvus-connect` | Membuka jendela GTK jika ada layar. Jika tidak, membuka antarmuka terminal. |
-| `argvus-connect --gui` | Membuka jendela GTK. |
+| `argvus-connect --gui` | Membuka jendela GTK. Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. |
 | `argvus-connect --tui` | Membuka antarmuka terminal. Jika dijalankan di luar terminal, membuka satu melalui `argvus tui-terminal` saat ARGVUS terpasang. |
 | `argvus-connect status [--json]` | Menampilkan akun, pemasangan, pembaruan, dan cache. `--json` mencetak status dalam format JSON. |
 | `argvus-connect configure` | Mengatur klien Google (`--client-id` dengan `--client-secret`, atau `--credentials-file`). |

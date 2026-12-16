@@ -90,7 +90,7 @@ argvus-connect unmount
 | 명령 | 결과 |
 |---|---|
 | `argvus-connect` | 디스플레이가 있으면 GTK 창을 엽니다. 없으면 터미널 인터페이스를 엽니다. |
-| `argvus-connect --gui` | GTK 창을 엽니다. |
+| `argvus-connect --gui` | GTK 창을 엽니다. 창은 ARGVUS 제어 센터와 같은 크기인 `1380 × 840`으로 열립니다. ARGVUS에서는 화면 가운데에 떠 있는 형태로 표시됩니다. |
 | `argvus-connect --tui` | 터미널 인터페이스를 엽니다. 터미널 밖에서 시작하면 ARGVUS가 설치되어 있을 때 `argvus tui-terminal`을 통해 터미널 창을 엽니다. |
 | `argvus-connect status [--json]` | 계정, 마운트, 업데이트, 캐시를 보여 줍니다. `--json`은 상태를 JSON으로 출력합니다. |
 | `argvus-connect configure` | Google 클라이언트를 설정합니다(`--client-id`와 `--client-secret`, 또는 `--credentials-file`). |

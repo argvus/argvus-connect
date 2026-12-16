@@ -90,7 +90,7 @@ argvus-connect unmount
 | कमांड | परिणाम |
 |---|---|
 | `argvus-connect` | डिस्प्ले उपलब्ध होने पर GTK विंडो खोलती है। नहीं तो टर्मिनल इंटरफ़ेस खोलती है। |
-| `argvus-connect --gui` | GTK विंडो खोलती है। |
+| `argvus-connect --gui` | GTK विंडो खोलती है। विंडो `1380 × 840` आकार में खुलती है, जो ARGVUS Control Center का आकार है; ARGVUS में यह स्क्रीन के बीच में तैरती हुई रहती है। |
 | `argvus-connect --tui` | टर्मिनल इंटरफ़ेस खोलती है। टर्मिनल के बाहर शुरू होने पर, ARGVUS इंस्टॉल होने की स्थिति में, `argvus tui-terminal` के जरिए एक टर्मिनल खोलती है। |
 | `argvus-connect status [--json]` | खाता, माउंट, अपडेट और कैश दिखाती है। `--json` स्थिति को JSON में प्रिंट करता है। |
 | `argvus-connect configure` | Google क्लाइंट सेट करती है (`--client-id` के साथ `--client-secret`, या `--credentials-file`)। |

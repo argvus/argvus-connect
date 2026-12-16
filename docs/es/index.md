@@ -90,7 +90,7 @@ argvus-connect unmount
 | Comando | Resultado |
 |---|---|
 | `argvus-connect` | Abre la ventana GTK cuando hay una pantalla disponible. Si no, abre la interfaz de terminal. |
-| `argvus-connect --gui` | Abre la ventana GTK. |
+| `argvus-connect --gui` | Abre la ventana GTK. La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. |
 | `argvus-connect --tui` | Abre la interfaz de terminal. Si se inicia fuera de un terminal, abre uno mediante `argvus tui-terminal` cuando ARGVUS está instalado. |
 | `argvus-connect status [--json]` | Muestra la cuenta, el montaje, las actualizaciones y la caché. `--json` imprime el estado en JSON. |
 | `argvus-connect configure` | Define el cliente de Google (`--client-id` con `--client-secret`, o `--credentials-file`). |

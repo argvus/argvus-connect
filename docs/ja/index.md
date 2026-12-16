@@ -90,7 +90,7 @@ argvus-connect unmount
 | コマンド | 結果 |
 |---|---|
 | `argvus-connect` | ディスプレイがあれば GTK ウィンドウを開きます。なければターミナルインターフェースを開きます。 |
-| `argvus-connect --gui` | GTK ウィンドウを開きます。 |
+| `argvus-connect --gui` | GTK ウィンドウを開きます。ウィンドウは ARGVUS Control Center と同じ `1380 × 840` のサイズで開きます。ARGVUS では、画面中央にフローティング表示されます。 |
 | `argvus-connect --tui` | ターミナルインターフェースを開きます。ターミナル外から起動された場合、ARGVUS がインストールされていれば `argvus tui-terminal` を通じてターミナルウィンドウを開きます。 |
 | `argvus-connect status [--json]` | アカウント、マウント、更新、キャッシュを表示します。`--json` を付けると、状態を JSON で出力します。 |
 | `argvus-connect configure` | Google クライアントを設定します（`--client-id` と `--client-secret`、または `--credentials-file`）。 |

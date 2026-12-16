@@ -90,7 +90,7 @@ argvus-connect unmount
 | Lệnh | Kết quả |
 |---|---|
 | `argvus-connect` | Mở cửa sổ GTK khi có màn hình. Nếu không, mở giao diện terminal. |
-| `argvus-connect --gui` | Mở cửa sổ GTK. |
+| `argvus-connect --gui` | Mở cửa sổ GTK. Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. |
 | `argvus-connect --tui` | Mở giao diện terminal. Khi khởi chạy bên ngoài terminal, lệnh mở một cửa sổ terminal qua `argvus tui-terminal` nếu ARGVUS đã được cài đặt. |
 | `argvus-connect status [--json]` | Hiển thị tài khoản, việc gắn, cập nhật và bộ nhớ đệm. `--json` in trạng thái dưới dạng JSON. |
 | `argvus-connect configure` | Đặt ứng dụng khách Google (`--client-id` cùng `--client-secret`, hoặc `--credentials-file`). |
