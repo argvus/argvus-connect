@@ -10,7 +10,8 @@ ARGVUS Connect zeigt dein Google Drive als Ordner auf dem Linux-Desktop an. Der 
 ARGVUS Connect ist ein eigenständiges, optionales Projekt. Es braucht den ARGVUS-Desktop nicht, arbeitet aber mit ihm zusammen: Wenn `argvus` installiert ist, startet `argvus connect` ARGVUS Connect, und es übernimmt das ARGVUS-Design und die Sprache.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-Konten, die vor der Unterstützung von Schreibzugriffen angemeldet wurden, haben nur Lesezugriff. Der Ordner bleibt schreibgeschützt, und `argvus-connect status` zeigt in der Zeile „Zugriff“ den Wert „Nur Lesen: Melde dich erneut an und erlaube Änderungen an deinen Dateien“. Fenster und Terminal-Oberfläche bieten dann erneut **Anmelden** an. Füge in **Data Access** den Bereich `https://www.googleapis.com/auth/drive` hinzu (Schritt 4 oben) und melde dich anschließend erneut an, um das Schreiben zu aktivieren.
+Konten, die vor der Unterstützung von Schreibzugriffen angemeldet wurden, haben nur Lesezugriff. Der Ordner bleibt schreibgeschützt, und die Zeile **Zugriff** zeigt **Nur Lesen** mit einer zweiten Zeile „Melde dich erneut an und erlaube Änderungen an deinen Dateien“ (`argvus-connect status` gibt diese Zeile unter dem Wert aus). Fenster und Terminal-Oberfläche bieten dann erneut **Anmelden** an. Füge in **Data Access** den Bereich `https://www.googleapis.com/auth/drive` hinzu (Schritt 4 oben) und melde dich anschließend erneut an, um das Schreiben zu aktivieren.
+
+Meldest du dich erneut mit **demselben** Konto an (zum Beispiel, um Änderungen zu erlauben), bleiben die Dateiliste und der Cache erhalten. Der Ordner wird mit der neuen Berechtigung erneut eingehängt, wenn er vorher eingehängt war oder wenn `mount.automount` aktiv ist, was der Standard ist. Eine Anmeldung mit **einem anderen** Konto ersetzt Dateiliste und Cache.
 
 ## Der Ordner
 
@@ -104,7 +107,7 @@ Konten, die vor der Unterstützung von Schreibzugriffen angemeldet wurden, haben
 
 | Befehl | Ergebnis |
 |---|---|
-| `argvus-connect` | Öffnet das GTK-Fenster, wenn eine Anzeige verfügbar ist. Sonst öffnet es die Terminal-Oberfläche. |
+| `argvus-connect` | Öffnet die in ARGVUS gewählte Oberfläche (siehe den Abschnitt „Oberfläche wählen“ unten). Ohne diese Wahl öffnet es das GTK-Fenster, wenn eine Anzeige verfügbar ist, sonst die Terminal-Oberfläche. |
 | `argvus-connect --gui` | Öffnet das GTK-Fenster. Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. |
 | `argvus-connect --tui` | Öffnet die Terminal-Oberfläche. Außerhalb eines Terminals öffnet sie eines über `argvus tui-terminal`, wenn ARGVUS installiert ist. |
 | `argvus-connect status [--json]` | Zeigt Konto, Einhängung, Zugriff, Aktualisierungen und Cache an. `--json` gibt den Status als JSON aus. |
@@ -117,7 +120,22 @@ Konten, die vor der Unterstützung von Schreibzugriffen angemeldet wurden, haben
 
 `--gui` und `--tui` lassen sich nicht zusammen verwenden. Dieselben Befehle gibt es als `argvus connect` mit denselben Argumenten, zum Beispiel `argvus connect --tui` oder `argvus connect sync`.
 
-Fenster und Terminal-Oberfläche zeigen denselben Status und bieten dieselben Aktionen an. Der Status enthält die Zeile **Zugriff** mit einem der Werte „Lesen und Schreiben“, „Nur Lesen“ oder „Nur Lesen: Melde dich erneut an und erlaube Änderungen an deinen Dateien“.
+Fenster und Terminal-Oberfläche zeigen denselben Status und bieten dieselben Aktionen an. Der Status enthält die Zeile **Zugriff** mit dem Wert „Lesen und Schreiben“ oder „Nur Lesen“. Eine Schreibgeschützt-Anmeldung, die eine erneute Anmeldung braucht, zeigt „Nur Lesen“ mit der zweiten Zeile „Melde dich erneut an und erlaube Änderungen an deinen Dateien“.
+
+### Oberfläche wählen
+
+Ohne `--gui` oder `--tui` öffnet `argvus-connect` (und `argvus connect`) die Oberfläche, die im Pfad ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect gewählt wurde. Die Wahl wird als `gui` oder `tui` unter `/appearance/application_interfaces/connect` gespeichert; der Standard ist das Fenster. Im schwebenden ARGVUS-Fenstermodus öffnet sich immer das Fenster, weil dieser Modus keine Terminal-Anwendungen erlaubt. Ohne Anzeige öffnet sich die Terminal-Oberfläche. Ohne installiertes ARGVUS öffnet sich das Fenster, wenn eine Anzeige verfügbar ist. `--gui` und `--tui` setzen die Wahl immer außer Kraft.
+
+### Aufbau
+
+Fenster und Terminal-Oberfläche verwenden denselben Aufbau:
+
+- Unter dem Kopf fasst eine Überschrift den Zustand zusammen.
+- Links stehen der Abschnitt **Verbindung** (Konto, Ordner, Zugriff) und der Abschnitt **Aktivität & Cache** (Aktualisierungen sowie Cache mit einer Auslastungsanzeige).
+- Rechts steht der Abschnitt **Aktionen**, ein Raster aus Karten. Die erste Aktion nimmt die volle Breite ein, die übrigen stehen zu zweit pro Zeile.
+- Darunter stehen der Abschnitt **Einstellungen** (Mit der Sitzung starten, Google-Client einrichten) und **Abmelden** allein, in Rot dargestellt.
+
+Die vier Pfeiltasten bewegen die Auswahl zwischen den Karten. Die Terminal-Oberfläche akzeptiert außerdem `h`, `j`, `k` und `l`. Enter führt die gewählte Karte aus, F5 aktualisiert, und Esc schließt. Schmale Terminals zeigen den Status über den Aktionen. Kurze Terminals blenden die Beschreibungen der Karten aus und scrollen, damit die gewählte Karte sichtbar bleibt.
 
 ## Mit der Sitzung starten
 
@@ -174,6 +192,7 @@ Das Aktualisierungs-Token steht nicht in dieser Datei. Es wird im Secret-Service
 - **Der Ordner ist in allen Programmen leer** (Nautilus, yazi, superfile, `ls`). Der Dienst ist nicht eingehängt. Meist ist er nicht eingerichtet (der Status lautet „Kein Google-Client eingerichtet“, oder `~/.config/argvus/connect/config.toml` fehlt) oder man ist nicht angemeldet. Führe `argvus-connect status` aus. Richte den Client mit `argvus-connect configure --credentials-file <Datei>` ein und führe danach `argvus-connect login` aus. Terminal-Dateimanager wie yazi und superfile arbeiten mit dem Ordner wie mit jedem anderen Verzeichnis.
 - **„No space left on device“ beim Kopieren oder Speichern.** Der Speicher von Google Drive ist voll. Gib Platz in Google Drive frei oder leere den Papierkorb und kopiere die Datei erneut.
 - **„Permission denied“ beim Schreiben.** Die Anmeldung erlaubt keine Änderungen mehr. Führe `argvus-connect login` erneut aus.
+- **Google zeigt bei der Anmeldung ein Kontrollkästchen pro Berechtigung.** Aktiviere die Berechtigung, mit der ARGVUS Connect deine Google-Drive-Dateien sehen, bearbeiten, erstellen und löschen darf. Sonst bleibt die Zeile **Zugriff** auf **Nur Lesen**. Führe danach `argvus-connect login` erneut aus.
 - **„A change in the folder did not reach Google Drive: …“ (Eine Änderung im Ordner hat Google Drive nicht erreicht).** Google Drive hat eine Änderung aus dem Ordner abgelehnt. Die Meldung nennt den Grund. Behebe ihn und nimm die Änderung erneut vor.
 - **„Directory not empty“ beim Entfernen eines Ordners.** Nur leere Ordner lassen sich entfernen. Entferne zuerst die Dateien darin.
 - **„Files … are still open“ (Dateien noch geöffnet) oder „Device or resource busy“ beim Aushängen.** Ein Programm verwendet eine Datei im Ordner. Schließe sie und hänge erneut aus.

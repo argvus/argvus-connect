@@ -10,7 +10,8 @@ ARGVUS Connect は、Linux デスクトップで Google ドライブをフォル
 ARGVUS Connect は独立したオプションのプロジェクトです。ARGVUS デスクトップは必要ありませんが、組み合わせて使えます。`argvus` がインストールされていれば、`argvus connect` で起動でき、ARGVUS のテーマと言語に従います。
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-書き込みに対応する前にサインインしたアカウントは、読み取りのみの権限です。フォルダーは読み取り専用のままで、`argvus-connect status` は「アクセス」の行に「読み取り専用: もう一度サインインし、ファイルの変更を許可してください」を表示します。ウィンドウとターミナルインターフェースには再び **Sign in** が表示されます。**Data Access** に `https://www.googleapis.com/auth/drive` スコープを追加（上記の手順 4）したあと、もう一度サインインすると書き込みが有効になります。
+書き込みに対応する前にサインインしたアカウントは、読み取りのみの権限です。フォルダーは読み取り専用のままで、「アクセス」の行には値として **読み取り専用** が表示され、2行目に「もう一度サインインし、ファイルの変更を許可してください」と表示されます（`argvus-connect status` は値の下にこの行を表示します）。その後、ウィンドウとターミナルインターフェースは再び **Sign in** を提供します。**Data Access** でスコープ `https://www.googleapis.com/auth/drive` を追加し（上の手順 4）、そのあとで再度サインインすると書き込みが有効になります。
+
+**同じ**アカウントで再度サインインした場合（たとえば変更を許可するため）、ファイル一覧とキャッシュは保持されます。以前マウントされていた場合、または `mount.automount` が有効（既定）であれば、新しい権限でフォルダーが再マウントされます。**別の**アカウントでサインインすると、すべて置き換えられます。
 
 ## フォルダー
 
@@ -104,7 +107,7 @@ argvus-connect unmount
 
 | コマンド | 結果 |
 |---|---|
-| `argvus-connect` | ディスプレイがあれば GTK ウィンドウを開きます。なければターミナルインターフェースを開きます。 |
+| `argvus-connect` | ARGVUS で選択したインターフェースを開きます（次のセクションを参照）。その選択がない場合、ディスプレイがあれば GTK ウィンドウを、なければターミナルインターフェースを開きます。 |
 | `argvus-connect --gui` | GTK ウィンドウを開きます。ウィンドウは ARGVUS Control Center と同じ `1380 × 840` のサイズで開きます。ARGVUS では、画面中央にフローティング表示されます。 |
 | `argvus-connect --tui` | ターミナルインターフェースを開きます。ターミナル外から起動された場合、ARGVUS がインストールされていれば `argvus tui-terminal` を通じてターミナルウィンドウを開きます。 |
 | `argvus-connect status [--json]` | アカウント、マウント、アクセス、更新、キャッシュを表示します。`--json` を付けると、状態を JSON で出力します。 |
@@ -117,7 +120,22 @@ argvus-connect unmount
 
 `--gui` と `--tui` は同時に指定できません。同じコマンドは、同じ引数で `argvus connect` としても使えます（例: `argvus connect --tui`、`argvus connect sync`）。
 
-ウィンドウとターミナルインターフェースは同じ状態を表示し、同じ操作を提供します。状態には「アクセス」の行があり、「読み取りと書き込み」「読み取り専用」「読み取り専用: もう一度サインインし、ファイルの変更を許可してください」のいずれかが表示されます。
+ウィンドウとターミナルインターフェースは同じ状態を表示し、同じ操作を提供します。状態には「アクセス」の行があり、「読み取りと書き込み」または「読み取り専用」が表示されます。新しいサインインが必要な読み取り専用のサインインでは、「読み取り専用」と2行目の「もう一度サインインし、ファイルの変更を許可してください」が表示されます。
+
+### インターフェースの選択
+
+`--gui` または `--tui` を指定しない場合、`argvus-connect`（および `argvus connect`）は ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect で選択したインターフェースを開きます。選択内容は `/appearance/application_interfaces/connect` に `gui` または `tui` として保存され、既定はウィンドウです。ARGVUS のフローティングウィンドウモードでは、ターミナルアプリケーションが許可されないため、常にウィンドウが開きます。ディスプレイがない場合はターミナルインターフェースが開きます。ARGVUS が未インストールの場合は、ディスプレイがあればウィンドウが開きます。`--gui` と `--tui` は常に選択内容より優先されます。
+
+### レイアウト
+
+ウィンドウとターミナルインターフェースは同じレイアウトを使います。
+
+ヘッダーの下に、状態を要約する見出しがあります。
+左側に **接続** セクション（アカウント、フォルダー、アクセス）と **アクティビティとキャッシュ** セクション（更新、使用量バー付きのキャッシュ）があります。
+右側に **操作** セクションがあり、カードのグリッドで表示されます。最初の操作は幅いっぱいに広がり、残りは1行に2つずつ並びます。
+下に **設定** セクション（セッションと同時に起動、Google クライアントを設定）があり、**ログアウト** は単独で赤色に表示されます。
+
+4つの矢印キーでカード間を移動します。ターミナルインターフェースは `h`、`j`、`k`、`l` も使えます。Enter で選択したカードを実行し、F5 で更新、Esc で閉じます。狭いターミナルでは、状態がアクションの上に表示されます。短いターミナルではカードの説明を隠し、選択したカードが見えるようにスクロールします。
 
 ## セッションとともに起動
 
@@ -174,6 +192,7 @@ poll_interval_seconds = 60
 - **すべてのプログラムでフォルダーが空に見える**（Nautilus、yazi、superfile、`ls`）。サービスがマウントされていません。通常は未設定（ステータスに「Google クライアントが未設定」と表示される、または `~/.config/argvus/connect/config.toml` がない）か、サインインしていないことが原因です。`argvus-connect status` を実行してください。`argvus-connect configure --credentials-file <ファイル>` でクライアントを設定し、`argvus-connect login` を実行します。yazi や superfile などのターミナルのファイルマネージャーは、他のディレクトリと同様にフォルダーを扱えます。
 - **コピーや保存で「No space left on device」。** Google ドライブの容量がいっぱいです。Google ドライブの空き容量を増やすか、ゴミ箱を空にして、ファイルをもう一度コピーしてください。
 - **書き込みで「Permission denied」。** サインインでは変更が許可されなくなっています。`argvus-connect login` をもう一度実行してください。
+- **サインイン中に Google が権限ごとにチェックボックスを表示します。** ARGVUS Connect が Google Drive のファイルを表示、編集、作成、削除できる権限にチェックを入れてください。そうしないと、「アクセス」は **読み取り専用** のままです。チェック後に `argvus-connect login` をもう一度実行してください。
 - **「A change in the folder did not reach Google Drive: …」（フォルダー内の変更が Google ドライブに反映されませんでした）。** Google ドライブがフォルダーでの変更を拒否しました。メッセージに理由が表示されます。原因を解消してから、変更をやり直してください。
 - **フォルダーの削除で「Directory not empty」。** 空のフォルダーだけを削除できます。先に中のファイルを削除してください。
 - **「Files … are still open」（ファイルがまだ開かれている）、またはアンマウント時の「Device or resource busy」。** フォルダー内のファイルをプログラムが使用しています。閉じてからもう一度アンマウントしてください。

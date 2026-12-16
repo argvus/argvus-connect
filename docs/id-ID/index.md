@@ -10,7 +10,8 @@ ARGVUS Connect menampilkan Google Drive Anda sebagai folder di desktop Linux. Fo
 ARGVUS Connect adalah proyek independen dan opsional. Proyek ini tidak memerlukan desktop ARGVUS, tetapi bekerja dengannya: saat `argvus` terpasang, `argvus connect` memulainya dan ARGVUS Connect mengikuti tema serta bahasa ARGVUS.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-Akun yang masuk sebelum penulisan didukung hanya memiliki akses baca. Folder tetap hanya-baca, dan `argvus-connect status` menampilkan baris Akses dengan "Hanya baca: masuk lagi dan izinkan perubahan pada file Anda". Jendela dan antarmuka terminal kembali menawarkan **Sign in**. Tambahkan cakupan `https://www.googleapis.com/auth/drive` di **Data Access** (langkah 4 di atas), lalu masuk lagi untuk mengaktifkan penulisan.
+Akun yang masuk sebelum penulisan didukung hanya memiliki akses baca. Folder tetap hanya-baca, dan baris **Akses** menampilkan nilai **Hanya baca** dengan baris kedua "Masuk lagi dan izinkan perubahan pada file Anda" (`argvus-connect status` mencetak baris itu di bawah nilainya). Jendela dan antarmuka terminal kemudian menawarkan **Sign in** lagi. Tambahkan cakupan `https://www.googleapis.com/auth/drive` di **Data Access** (langkah 4 di atas), lalu masuk lagi untuk mengaktifkan penulisan.
+
+Masuk lagi dengan akun yang **sama** (misalnya untuk mengizinkan perubahan) mempertahankan daftar file dan cache. Folder dipasang ulang dengan izin baru jika sebelumnya terpasang atau jika `mount.automount` diaktifkan, yang merupakan default. Masuk dengan akun **lain** mengganti semuanya.
 
 ## Folder
 
@@ -104,7 +107,7 @@ Akun yang masuk sebelum penulisan didukung hanya memiliki akses baca. Folder tet
 
 | Perintah | Hasil |
 |---|---|
-| `argvus-connect` | Membuka jendela GTK jika ada layar. Jika tidak, membuka antarmuka terminal. |
+| `argvus-connect` | Membuka antarmuka yang dipilih di ARGVUS (lihat bagian di bawah). Tanpa pilihan itu, membuka jendela GTK jika ada layar, dan antarmuka terminal jika tidak. |
 | `argvus-connect --gui` | Membuka jendela GTK. Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. |
 | `argvus-connect --tui` | Membuka antarmuka terminal. Jika dijalankan di luar terminal, membuka satu melalui `argvus tui-terminal` saat ARGVUS terpasang. |
 | `argvus-connect status [--json]` | Menampilkan akun, pemasangan, akses, pembaruan, dan cache. `--json` mencetak status dalam format JSON. |
@@ -117,7 +120,22 @@ Akun yang masuk sebelum penulisan didukung hanya memiliki akses baca. Folder tet
 
 `--gui` dan `--tui` tidak dapat digabung. Perintah yang sama tersedia sebagai `argvus connect` dengan argumen yang sama, misalnya `argvus connect --tui` atau `argvus connect sync`.
 
-Jendela dan antarmuka terminal menampilkan status yang sama dan menawarkan tindakan yang sama. Status memuat baris **Akses** dengan salah satu nilai: "Baca dan tulis", "Hanya baca", atau "Hanya baca: masuk lagi dan izinkan perubahan pada file Anda".
+Jendela dan antarmuka terminal menampilkan status yang sama dan menawarkan tindakan yang sama. Status memuat baris **Akses** dengan nilai "Baca dan tulis" atau "Hanya baca". Masuk hanya-baca yang perlu masuk ulang menampilkan "Hanya baca" dengan baris kedua "Masuk lagi dan izinkan perubahan pada file Anda".
+
+### Memilih antarmuka
+
+Tanpa `--gui` atau `--tui`, `argvus-connect` (dan `argvus connect`) membuka antarmuka yang dipilih di ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. Pilihan disimpan sebagai `gui` atau `tui` di `/appearance/application_interfaces/connect`, dan defaultnya adalah jendela. Dalam mode jendela mengambang ARGVUS, jendela selalu terbuka, karena mode itu tidak mengizinkan aplikasi terminal. Tanpa layar, antarmuka terminal terbuka. Tanpa ARGVUS terpasang, jendela terbuka jika ada layar. `--gui` dan `--tui` selalu menggantikan pilihan ini.
+
+### Tata letak
+
+Jendela dan antarmuka terminal memakai tata letak yang sama:
+
+Di bawah header, sebuah judul merangkum status.
+Di kiri, bagian **Koneksi** (Akun, Folder, Akses) dan bagian **Aktivitas & cache** (Pembaruan, dan Cache dengan bilah penggunaan).
+Di kanan, bagian **Tindakan**, berupa kisi kartu. Kartu pertama memenuhi lebar, yang lain tampil dua per baris.
+Di bawah, bagian **Konfigurasi** (Mulai bersama sesi, Siapkan klien Google) dan **Keluar** sendirian, berwarna merah.
+
+Empat tombol panah berpindah antarkartu; antarmuka terminal juga menerima `h`, `j`, `k`, dan `l`. Enter menjalankan kartu yang dipilih, F5 menyegarkan, dan Esc menutup. Terminal sempit menampilkan status di atas tindakan. Terminal pendek menyembunyikan deskripsi kartu dan menggulir agar kartu yang dipilih tetap terlihat.
 
 ## Mulai bersama sesi
 
@@ -174,6 +192,7 @@ Token penyegar tidak ada di berkas ini. Token disimpan di keyring Secret Service
 - **Folder kosong di semua program** (Nautilus, yazi, superfile, `ls`). Layanan tidak terpasang. Biasanya karena belum dikonfigurasi (statusnya "Belum ada klien Google", atau `~/.config/argvus/connect/config.toml` tidak ada) atau belum masuk. Jalankan `argvus-connect status`. Atur klien dengan `argvus-connect configure --credentials-file <berkas>`, lalu jalankan `argvus-connect login`. Pengelola berkas terminal seperti yazi dan superfile bekerja dengan folder seperti direktori biasa.
 - **"No space left on device" saat menyalin atau menyimpan.** Penyimpanan Google Drive penuh. Kosongkan ruang di Google Drive atau tempat sampahnya, lalu salin berkas lagi.
 - **"Permission denied" saat menulis.** Masuk tidak lagi mengizinkan perubahan. Jalankan `argvus-connect login` lagi.
+- **Google menampilkan kotak centang untuk setiap izin saat masuk.** Centang izin yang memungkinkan ARGVUS Connect melihat, mengedit, membuat, dan menghapus file Google Drive Anda. Jika tidak, **Akses** tetap **Hanya baca**. Jalankan `argvus-connect login` lagi setelah mencentang.
 - **"A change in the folder did not reach Google Drive: …" (Perubahan di folder tidak sampai ke Google Drive).** Google Drive menolak perubahan yang dibuat di folder. Pesannya menyebutkan alasannya. Perbaiki lalu ulangi perubahan tersebut.
 - **"Directory not empty" saat menghapus folder.** Hanya folder kosong yang dapat dihapus. Hapus berkas di dalamnya terlebih dahulu.
 - **"Files … are still open" (berkas masih terbuka), atau "Device or resource busy" saat melepas.** Sebuah program sedang memakai berkas di folder. Tutup program tersebut lalu lepas lagi.

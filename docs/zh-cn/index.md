@@ -10,7 +10,8 @@ ARGVUS Connect 在 Linux 桌面上将您的 Google 云端硬盘显示为一个�
 ARGVUS Connect 是一个独立的可选项目。它不需要 ARGVUS 桌面，但可以与其配合使用：安装 `argvus` 后，`argvus connect` 会启动 ARGVUS Connect，并且它会跟随 ARGVUS 的主题和语言。
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-在支持写入之前登录的账户只有读取权限。文件夹保持只读，`argvus-connect status` 会在“访问权限”行显示“只读：请重新登录并允许更改您的文件”。窗口和终端界面会再次提供 **Sign in**。在 **Data Access** 中添加 `https://www.googleapis.com/auth/drive` 范围（见上文第 4 步），然后重新登录即可启用写入。
+在支持写入之前登录的账户只有读取权限。文件夹保持只读，**访问权限**行的值显示为 **只读**，第二行为“请重新登录并允许更改您的文件”（`argvus-connect status` 会在值下方输出该行）。随后窗口和终端界面会再次提供 **Sign in**。请在 **Data Access** 中添加范围 `https://www.googleapis.com/auth/drive`（上文第 4 步），然后重新登录以启用写入。
+
+使用**同一**账户重新登录（例如为了允许更改）会保留文件列表和缓存。如果之前已挂载，或启用了 `mount.automount`（默认），文件夹会以新权限重新挂载。使用**其他**账户登录则会替换全部内容。
 
 ## 文件夹
 
@@ -104,7 +107,7 @@ argvus-connect unmount
 
 | 命令 | 结果 |
 |---|---|
-| `argvus-connect` | 有显示环境时打开 GTK 窗口，否则打开终端界面。 |
+| `argvus-connect` | 打开在 ARGVUS 中选择的界面（见下一节）。没有该选择时，有显示环境则打开 GTK 窗口，否则打开终端界面。 |
 | `argvus-connect --gui` | 打开 GTK 窗口。窗口以 `1380 × 840` 打开，与 ARGVUS 控制中心的尺寸相同；在 ARGVUS 中，窗口为浮动并居中显示在屏幕上。 |
 | `argvus-connect --tui` | 打开终端界面。在终端之外启动时，若已安装 ARGVUS，则通过 `argvus tui-terminal` 打开一个终端窗口。 |
 | `argvus-connect status [--json]` | 显示账户、挂载、访问权限、更新和缓存。`--json` 以 JSON 格式输出状态。 |
@@ -117,7 +120,22 @@ argvus-connect unmount
 
 `--gui` 和 `--tui` 不能同时使用。相同的命令也可以以 `argvus connect` 的形式使用，并接受相同的参数，例如 `argvus connect --tui` 或 `argvus connect sync`。
 
-窗口和终端界面显示相同的状态，并提供相同的操作。状态中包含“访问权限”行，显示“读写”“只读”或“只读：请重新登录并允许更改您的文件”之一。
+窗口和终端界面显示相同的状态，并提供相同的操作。状态中包含**访问权限**行，值为“读写”或“只读”。需要重新登录的只读登录会显示“只读”，第二行为“请重新登录并允许更改您的文件”。
+
+### 选择界面
+
+不带 `--gui` 或 `--tui` 时，`argvus-connect`（以及 `argvus connect`）会打开在 ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect 中选择的界面。该选择以 `gui` 或 `tui` 的形式保存在 `/appearance/application_interfaces/connect` 中，默认为窗口。在 ARGVUS 的浮动窗口模式下，窗口始终会打开，因为该模式不允许终端应用。没有显示环境时打开终端界面。未安装 ARGVUS 时，有显示环境则打开窗口。`--gui` 和 `--tui` 始终优先于该选择。
+
+### 布局
+
+窗口和终端界面使用相同的布局：
+
+标题栏下方是一行概括状态的标题。
+左侧是 **连接** 部分（账号、文件夹、访问权限）和 **活动与缓存** 部分（更新，以及带使用量条的 缓存）。
+右侧是 **操作** 部分，以卡片网格显示。第一个操作占满整行，其余每行两个。
+下方是 **配置** 部分（随会话启动、设置 Google 客户端），以及单独显示、红色的 **退出登录**。
+
+四个方向键在卡片之间移动，终端界面还支持 `h`、`j`、`k`、`l`。Enter 运行所选卡片，F5 刷新，Esc 关闭。窄终端会把状态显示在操作上方。短终端会隐藏卡片说明，并滚动以保持所选卡片可见。
 
 ## 随会话启动
 
@@ -174,6 +192,7 @@ poll_interval_seconds = 60
 - **所有程序中文件夹都是空的**（Nautilus、yazi、superfile、`ls`）。服务没有挂载。通常是未配置（状态显示“未设置 Google 客户端”，或缺少 `~/.config/argvus/connect/config.toml`）或尚未登录。请运行 `argvus-connect status`。使用 `argvus-connect configure --credentials-file <文件>` 配置客户端，然后运行 `argvus-connect login`。yazi、superfile 等终端文件管理器会像处理其他目录一样处理该文件夹。
 - **复制或保存时出现“No space left on device”。** Google 云端硬盘存储空间已满。请释放 Google 云端硬盘的空间或清空回收站，然后重新复制文件。
 - **写入时出现“Permission denied”。** 登录不再允许更改。请重新运行 `argvus-connect login`。
+- **登录时 Google 会为每项权限显示一个复选框。** 请勾选允许 ARGVUS Connect 查看、编辑、创建和删除 Google Drive 文件的权限。否则 **访问权限** 会保持 **只读**。勾选后请重新运行 `argvus-connect login`。
 - **“A change in the folder did not reach Google Drive: …”（文件夹中的更改未能同步到 Google 云端硬盘）。** Google 云端硬盘拒绝了在文件夹中所做的更改。消息中会给出原因。请解决后重新进行更改。
 - **删除文件夹时出现“Directory not empty”。** 只能删除空文件夹。请先删除其中的文件。
 - **卸载时出现“Files … are still open”（文件仍处于打开状态）或“Device or resource busy”。** 有程序正在使用文件夹中的某个文件。请关闭该程序，然后再次卸载。

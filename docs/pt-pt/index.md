@@ -10,7 +10,8 @@ O ARGVUS Connect mostra o seu Google Drive como uma pasta no ambiente de trabalh
 O ARGVUS Connect é um projeto independente e opcional. Não precisa do ambiente de trabalho ARGVUS, mas funciona com ele: quando o `argvus` está instalado, `argvus connect` inicia o ARGVUS Connect e ele segue o tema e o idioma do ARGVUS.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-As contas que iniciaram sessão antes do suporte à escrita têm apenas acesso de leitura. A pasta continua só de leitura, e `argvus-connect status` mostra a linha Acesso com "Só de leitura: inicie sessão de novo e permita alterar os seus ficheiros". A janela e a interface de terminal voltam a oferecer **Iniciar sessão**. Adicione o âmbito `https://www.googleapis.com/auth/drive` em **Data Access** (passo 4 acima) e depois inicie sessão de novo para ativar a escrita.
+As contas que iniciaram sessão antes do suporte à escrita têm apenas acesso de leitura. A pasta continua só de leitura, e a linha **Acesso** mostra **Só de leitura** com uma segunda linha "Inicie sessão de novo e permita alterar os seus ficheiros" (`argvus-connect status` imprime essa linha abaixo do valor). A janela e a interface de terminal voltam a oferecer **Sign in**. Acrescente o âmbito `https://www.googleapis.com/auth/drive` em **Data Access** (passo 4 acima) e inicie sessão de novo para ativar a escrita.
+
+Iniciar sessão de novo com a **mesma** conta (por exemplo, para permitir alterações) mantém a lista de ficheiros e a cache. A pasta volta a ser montada com a nova permissão se estava montada antes ou se `mount.automount` estiver ativo, que é o predefinido. Iniciar sessão com **outra** conta substitui tudo.
 
 ## A pasta
 
@@ -104,7 +107,7 @@ As contas que iniciaram sessão antes do suporte à escrita têm apenas acesso d
 
 | Comando | Resultado |
 |---|---|
-| `argvus-connect` | Abre a janela GTK quando há um ecrã disponível. Caso contrário, abre a interface de terminal. |
+| `argvus-connect` | Abre a interface escolhida no ARGVUS (veja a secção abaixo). Sem essa escolha, abre a janela GTK quando existe um ecrã disponível, e a interface de terminal caso contrário. |
 | `argvus-connect --gui` | Abre a janela GTK. A janela abre em `1380 × 840`, o tamanho do Control Center do ARGVUS; no ARGVUS flutua, centrada no ecrã. |
 | `argvus-connect --tui` | Abre a interface de terminal. Iniciada fora de um terminal, abre um através de `argvus tui-terminal` quando o ARGVUS está instalado. |
 | `argvus-connect status [--json]` | Mostra a conta, a montagem, o acesso, as atualizações e a cache. `--json` imprime o estado em JSON. |
@@ -117,7 +120,22 @@ As contas que iniciaram sessão antes do suporte à escrita têm apenas acesso d
 
 `--gui` e `--tui` não podem ser combinados. Os mesmos comandos estão disponíveis como `argvus connect`, com os mesmos argumentos, por exemplo `argvus connect --tui` ou `argvus connect sync`.
 
-A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas ações. O estado inclui uma linha **Acesso** com um destes valores: "Leitura e escrita", "Só de leitura", ou "Só de leitura: inicie sessão de novo e permita alterar os seus ficheiros".
+A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas ações. O estado inclui uma linha **Acesso** com o valor "Leitura e escrita" ou "Só de leitura". Um início de sessão só de leitura que precisa de novo início de sessão mostra "Só de leitura" com a segunda linha "Inicie sessão de novo e permita alterar os seus ficheiros".
+
+### Escolher a interface
+
+Sem `--gui` ou `--tui`, `argvus-connect` (e `argvus connect`) abre a interface escolhida em ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. A escolha fica guardada como `gui` ou `tui` em `/appearance/application_interfaces/connect`, e o predefinido é a janela. No modo de janela flutuante do ARGVUS, a janela abre sempre, porque esse modo não permite aplicações de terminal. Sem ecrã, abre a interface de terminal. Sem o ARGVUS instalado, a janela abre quando existe um ecrã. `--gui` e `--tui` têm sempre prioridade sobre a escolha.
+
+### Esquema
+
+A janela e a interface de terminal usam o mesmo esquema:
+
+Por baixo do cabeçalho, um título resume o estado.
+À esquerda, a secção **Ligação** (Conta, Pasta, Acesso) e a secção **Atividade e cache** (Atualizações, e Cache com uma barra de utilização).
+À direita, a secção **Ações**, uma grelha de cartões. A primeira ação ocupa toda a largura, e as restantes aparecem duas por linha.
+Em baixo, a secção **Configuração** (Iniciar com a sessão, Configurar cliente Google) e **Terminar sessão** sozinho, a vermelho.
+
+As quatro teclas de seta movem-se entre os cartões; a interface de terminal aceita também `h`, `j`, `k` e `l`. Enter executa o cartão escolhido, F5 atualiza e Esc fecha. Os terminais estreitos mostram o estado acima das ações. Os terminais curtos ocultam as descrições dos cartões e deslocam-se para manter visível o cartão escolhido.
 
 ## Iniciar com a sessão
 
@@ -174,6 +192,7 @@ O token de atualização não está neste ficheiro. Fica guardado no porta-chave
 - **A pasta aparece vazia em todos os programas** (Nautilus, yazi, superfile, `ls`). O serviço não está montado. Normalmente não está configurado (o estado diz "Nenhum cliente Google configurado", ou falta `~/.config/argvus/connect/config.toml`) ou não iniciou sessão. Execute `argvus-connect status`. Configure o cliente com `argvus-connect configure --credentials-file <ficheiro>` e depois execute `argvus-connect login`. Os gestores de ficheiros de terminal, como yazi e superfile, trabalham com a pasta como com qualquer outro diretório.
 - **"No space left on device" ao copiar ou guardar.** O armazenamento do Google Drive está cheio. Liberte espaço no Google Drive ou esvazie o lixo, e depois copie o ficheiro novamente.
 - **"Permission denied" ao escrever.** O início de sessão já não permite alterações. Execute `argvus-connect login` novamente.
+- **O Google mostra uma caixa de verificação para cada permissão durante o início de sessão.** Marque a permissão que permite ao ARGVUS Connect ver, editar, criar e eliminar os seus ficheiros do Google Drive. Caso contrário, **Acesso** continua em **Só de leitura**. Execute `argvus-connect login` de novo depois de marcar.
 - **"A change in the folder did not reach Google Drive: …" (uma alteração na pasta não chegou ao Google Drive).** O Google Drive recusou uma alteração feita na pasta. A mensagem indica o motivo. Corrija-o e repita a alteração.
 - **"Directory not empty" ao remover uma pasta.** Só podem ser removidas pastas vazias. Remova primeiro os ficheiros que ela contém.
 - **"Ainda há ficheiros abertos em …", ou "Device or resource busy" ao desmontar.** Um programa está a usar um ficheiro da pasta. Feche-o e desmonte novamente.

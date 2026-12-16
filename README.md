@@ -37,7 +37,7 @@ Optional packages: `argvus` (theme, language and the `argvus connect` command) a
    argvus-connect login
    ```
 
-Run `argvus-connect` (or `argvus connect`) to open the window.
+Run `argvus-connect` (or `argvus connect`) to open the interface chosen in ARGVUS, or the window when none is chosen.
 
 ## Documentation
 

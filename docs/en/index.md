@@ -10,7 +10,8 @@ ARGVUS Connect shows your Google Drive as a folder on the Linux desktop. The fol
 ARGVUS Connect is an independent, optional project. It does not need the ARGVUS desktop, but it works with it: when `argvus` is installed, `argvus connect` starts it and it follows the ARGVUS theme and language.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-Accounts signed in before writing was supported only have read access. The folder stays read-only, and `argvus-connect status` shows the Access row as "Read-only: sign in again and allow changes to your files". The window and the terminal interface then offer **Sign in** again. Add the scope `https://www.googleapis.com/auth/drive` in **Data Access** (step 4 above), then sign in again to enable writing.
+Accounts signed in before writing was supported only have read access. The folder stays read-only, and the Access row shows **Read-only**, with a second line "Sign in again and allow changes to your files" (`argvus-connect status` prints that line under the value). The window and the terminal interface then offer **Sign in** again. Add the scope `https://www.googleapis.com/auth/drive` in **Data Access** (step 4 above), then sign in again to enable writing.
+
+Signing in again with the **same** account (for example to allow changes) keeps the file list and the cache. The folder is mounted again with the new permission when it was mounted before, or when `mount.automount` is enabled, which is the default. Signing in with **another** account replaces the file list and the cache.
 
 ## The folder
 
@@ -104,7 +107,7 @@ Accounts signed in before writing was supported only have read access. The folde
 
 | Command | Result |
 |---|---|
-| `argvus-connect` | Opens the GTK window when a display is available. Otherwise it opens the terminal interface. |
+| `argvus-connect` | Opens the interface chosen in ARGVUS (see [Choosing the interface](#choosing-the-interface)). Without that choice, it opens the GTK window when a display is available, and the terminal interface otherwise. |
 | `argvus-connect --gui` | Opens the GTK window. The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. |
 | `argvus-connect --tui` | Opens the terminal interface. Started outside a terminal, it opens one through `argvus tui-terminal` when ARGVUS is installed. |
 | `argvus-connect status [--json]` | Shows the account, the mount, the access, the updates and the cache. `--json` prints the status as JSON. |
@@ -117,7 +120,22 @@ Accounts signed in before writing was supported only have read access. The folde
 
 `--gui` and `--tui` cannot be combined. The same commands are available as `argvus connect`, with the same arguments, for example `argvus connect --tui` or `argvus connect sync`.
 
-The window and the terminal interface show the same status and offer the same actions. The status includes an **Access** row with one of these values: "Read and write", "Read-only", or "Read-only: sign in again and allow changes to your files".
+The window and the terminal interface show the same status and offer the same actions. The status includes an **Access** row with the value "Read and write" or "Read-only". A read-only sign-in that needs a new sign-in shows "Read-only", with the second line "Sign in again and allow changes to your files".
+
+### Choosing the interface
+
+Without `--gui` or `--tui`, `argvus-connect` (and `argvus connect`) opens the interface chosen in ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. The choice is stored as `gui` or `tui` at `/appearance/application_interfaces/connect`, and the default is the window. In the ARGVUS floating window mode the window always opens, because that mode allows no terminal applications. Without a display, the terminal interface opens. Without ARGVUS installed, the window opens when there is a display. `--gui` and `--tui` always override the choice.
+
+### Layout
+
+The window and the terminal interface use the same layout:
+
+- Under the header, a headline sums up the state.
+- On the left, the **Connection** section (Account, Folder, Access) and the **Activity & cache** section (Updates, and Cache with a usage bar).
+- On the right, the **Actions** section, a grid of cards. The first action spans the full width, and the others are shown two per row.
+- Below, the **Configuration** section (Start with the session, Set up Google client), and **Sign out** on its own, shown in red.
+
+The four arrow keys move between the cards. The terminal interface also accepts `h`, `j`, `k` and `l`. Enter runs the chosen card, F5 refreshes, and Esc closes. Narrow terminals show the status above the actions. Short terminals hide the card descriptions and scroll to keep the chosen card visible.
 
 ## Start with the session
 
@@ -174,6 +192,7 @@ The refresh token is not in this file. It is stored in the Secret Service keyrin
 - **The folder is empty in every program** (Nautilus, yazi, superfile, `ls`). The service is not mounted. It is usually not configured (the status says "No Google client set up", or `~/.config/argvus/connect/config.toml` is missing) or not signed in. Run `argvus-connect status`. Configure the client with `argvus-connect configure --credentials-file <file>`, then run `argvus-connect login`. Terminal file managers such as yazi and superfile work with the folder like any other directory.
 - **"No space left on device" when copying or saving.** Google Drive storage is full. Free space in Google Drive, or empty the trash, then copy the file again.
 - **"Permission denied" when writing.** The sign-in no longer allows changes. Run `argvus-connect login` again.
+- **Google shows a checkbox for each permission during sign-in.** Tick the permission that lets ARGVUS Connect see, edit, create and delete your Google Drive files. Otherwise the Access row stays **Read-only**. Run `argvus-connect login` again after ticking it.
 - **"A change in the folder did not reach Google Drive: …".** Google Drive refused a change made in the folder. The message gives the reason. Correct it and make the change again.
 - **"Directory not empty" when removing a folder.** Only empty folders can be removed. Remove the files inside it first.
 - **"Files … are still open", or "Device or resource busy" when unmounting.** A program is using a file in the folder. Close it and unmount again.

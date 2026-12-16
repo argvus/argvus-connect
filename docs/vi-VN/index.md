@@ -10,7 +10,8 @@ ARGVUS Connect hiển thị Google Drive của bạn như một thư mục trên
 ARGVUS Connect là một dự án độc lập và tùy chọn. Nó không cần máy tính ARGVUS, nhưng hoạt động tốt cùng với nó: khi `argvus` được cài đặt, lệnh `argvus connect` sẽ khởi chạy ARGVUS Connect và ứng dụng này theo chủ đề và ngôn ngữ của ARGVUS.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quyền đọc. Thư mục vẫn chỉ đọc, và `argvus-connect status` hiển thị dòng Quyền truy cập là "Chỉ đọc: đăng nhập lại và cho phép thay đổi tệp của bạn". Cửa sổ và giao diện terminal sẽ lại hiển thị **Sign in**. Thêm phạm vi `https://www.googleapis.com/auth/drive` trong **Data Access** (bước 4 ở trên), rồi đăng nhập lại để bật tính năng ghi.
+Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quyền đọc. Thư mục vẫn chỉ đọc, và dòng **Quyền truy cập** hiển thị giá trị **Chỉ đọc** kèm dòng thứ hai “Hãy đăng nhập lại và cho phép thay đổi tệp của bạn” (`argvus-connect status` in dòng này bên dưới giá trị). Cửa sổ và giao diện terminal sau đó lại hiển thị **Sign in**. Thêm phạm vi `https://www.googleapis.com/auth/drive` trong **Data Access** (bước 4 ở trên), rồi đăng nhập lại để bật ghi.
+
+Đăng nhập lại bằng **cùng** tài khoản (ví dụ để cho phép thay đổi) sẽ giữ danh sách tệp và bộ nhớ đệm. Thư mục được gắn lại với quyền mới nếu trước đó đã được gắn, hoặc khi `mount.automount` được bật, mặc định là bật. Đăng nhập bằng **tài khoản khác** sẽ thay thế tất cả.
 
 ## Thư mục
 
@@ -104,7 +107,7 @@ Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quy�
 
 | Lệnh | Kết quả |
 |---|---|
-| `argvus-connect` | Mở cửa sổ GTK khi có màn hình. Nếu không, mở giao diện terminal. |
+| `argvus-connect` | Mở giao diện đã chọn trong ARGVUS (xem phần bên dưới). Nếu chưa có lựa chọn đó, mở cửa sổ GTK khi có màn hình, và mở giao diện terminal nếu không có. |
 | `argvus-connect --gui` | Mở cửa sổ GTK. Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. |
 | `argvus-connect --tui` | Mở giao diện terminal. Khi khởi chạy bên ngoài terminal, lệnh mở một cửa sổ terminal qua `argvus tui-terminal` nếu ARGVUS đã được cài đặt. |
 | `argvus-connect status [--json]` | Hiển thị tài khoản, việc gắn, quyền truy cập, cập nhật và bộ nhớ đệm. `--json` in trạng thái dưới dạng JSON. |
@@ -117,7 +120,22 @@ Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quy�
 
 `--gui` và `--tui` không thể dùng cùng nhau. Các lệnh tương tự cũng có sẵn dưới dạng `argvus connect` với cùng đối số, ví dụ `argvus connect --tui` hoặc `argvus connect sync`.
 
-Cửa sổ và giao diện terminal hiển thị cùng trạng thái và cung cấp cùng các thao tác. Trạng thái có dòng **Quyền truy cập** với một trong các giá trị: "Đọc và ghi", "Chỉ đọc", hoặc "Chỉ đọc: đăng nhập lại và cho phép thay đổi tệp của bạn".
+Cửa sổ và giao diện terminal hiển thị cùng trạng thái và cung cấp cùng các thao tác. Trạng thái có dòng **Quyền truy cập** với giá trị “Đọc và ghi” hoặc “Chỉ đọc”. Đăng nhập chỉ đọc cần đăng nhập lại sẽ hiển thị “Chỉ đọc” kèm dòng thứ hai “Hãy đăng nhập lại và cho phép thay đổi tệp của bạn”.
+
+### Chọn giao diện
+
+Không có `--gui` hoặc `--tui`, `argvus-connect` (và `argvus connect`) mở giao diện được chọn trong ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. Lựa chọn được lưu là `gui` hoặc `tui` tại `/appearance/application_interfaces/connect`, mặc định là cửa sổ. Ở chế độ cửa sổ nổi của ARGVUS, cửa sổ luôn mở vì chế độ đó không cho phép ứng dụng terminal. Không có màn hình thì mở giao diện terminal. Không cài ARGVUS thì mở cửa sổ khi có màn hình. `--gui` và `--tui` luôn ghi đè lựa chọn.
+
+### Bố cục
+
+Cửa sổ và giao diện terminal dùng cùng một bố cục:
+
+Dưới tiêu đề, một dòng chính tóm tắt trạng thái.
+Bên trái là mục **Kết nối** (Tài khoản, Thư mục, Quyền truy cập) và mục **Hoạt động & bộ nhớ đệm** (Cập nhật, và Bộ nhớ đệm có thanh sử dụng).
+Bên phải là mục **Thao tác**, một lưới thẻ. Thao tác đầu tiên chiếm toàn bộ chiều rộng, các thao tác khác hiển thị hai thẻ mỗi hàng.
+Bên dưới là mục **Cấu hình** (Khởi động cùng phiên, Thiết lập ứng dụng khách Google) và **Đăng xuất** riêng, màu đỏ.
+
+Bốn phím mũi tên di chuyển giữa các thẻ; giao diện terminal còn nhận `h`, `j`, `k` và `l`. Enter chạy thẻ đã chọn, F5 làm mới và Esc đóng. Terminal hẹp hiển thị trạng thái phía trên thao tác. Terminal ngắn ẩn mô tả thẻ và cuộn để thẻ đã chọn luôn hiển thị.
 
 ## Khởi động cùng phiên
 
@@ -174,6 +192,7 @@ Mã làm mới không nằm trong tệp này. Nó được lưu trong bộ khóa
 - **Thư mục trống trong mọi chương trình** (Nautilus, yazi, superfile, `ls`). Dịch vụ chưa được gắn. Thường là chưa được cấu hình (trạng thái ghi "Chưa thiết lập ứng dụng khách Google", hoặc thiếu `~/.config/argvus/connect/config.toml`) hoặc chưa đăng nhập. Chạy `argvus-connect status`. Cấu hình ứng dụng khách bằng `argvus-connect configure --credentials-file <tệp>`, rồi chạy `argvus-connect login`. Các trình quản lý tệp dạng terminal như yazi và superfile làm việc với thư mục như với bất kỳ thư mục nào khác.
 - **"No space left on device" khi sao chép hoặc lưu.** Dung lượng lưu trữ Google Drive đã đầy. Hãy giải phóng dung lượng trong Google Drive hoặc làm rỗng thùng rác, rồi sao chép lại tệp.
 - **"Permission denied" khi ghi.** Đăng nhập không còn cho phép thay đổi. Chạy lại `argvus-connect login`.
+- **Google hiển thị một hộp kiểm cho mỗi quyền khi đăng nhập.** Chọn quyền cho phép ARGVUS Connect xem, sửa, tạo và xóa tệp Google Drive của bạn. Nếu không, **Quyền truy cập** vẫn là **Chỉ đọc**. Chạy lại `argvus-connect login` sau khi chọn.
 - **"A change in the folder did not reach Google Drive: …" (một thay đổi trong thư mục chưa tới được Google Drive).** Google Drive đã từ chối một thay đổi thực hiện trong thư mục. Thông báo nêu lý do. Hãy khắc phục rồi thực hiện lại thay đổi.
 - **"Directory not empty" khi gỡ một thư mục.** Chỉ có thể gỡ thư mục rỗng. Hãy xóa các tệp bên trong trước.
 - **"Files … are still open" (vẫn còn tệp đang mở), hoặc "Device or resource busy" khi gỡ.** Một chương trình đang dùng một tệp trong thư mục. Hãy đóng nó rồi gỡ lại.

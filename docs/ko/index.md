@@ -10,7 +10,8 @@ ARGVUS Connect는 Linux 데스크톱에서 Google Drive를 폴더로 보여 줍�
 ARGVUS Connect는 독립적이고 선택적인 프로젝트입니다. ARGVUS 데스크톱이 필요하지 않지만 함께 사용할 수 있습니다. `argvus`가 설치되어 있으면 `argvus connect`로 실행할 수 있고, ARGVUS의 테마와 언어를 따릅니다.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-쓰기를 지원하기 전에 로그인한 계정은 읽기 권한만 있습니다. 폴더는 읽기 전용으로 유지되며, `argvus-connect status`는 "액세스" 행에 "읽기 전용: 다시 로그인하고 파일 변경을 허용하세요"를 표시합니다. 창과 터미널 인터페이스는 다시 **Sign in**을 제공합니다. **Data Access**에 `https://www.googleapis.com/auth/drive` 범위를 추가한 뒤(위의 4단계), 다시 로그인하면 쓰기가 활성화됩니다.
+쓰기를 지원하기 전에 로그인한 계정은 읽기 권한만 있습니다. 폴더는 읽기 전용으로 유지되며, **액세스** 행에는 값으로 **읽기 전용**가 표시되고 두 번째 줄에 "다시 로그인하고 파일 변경을 허용하세요"가 표시됩니다(`argvus-connect status`는 값 아래에 이 줄을 출력합니다). 그러면 창과 터미널 인터페이스가 다시 **Sign in**을 제공합니다. **Data Access**에서 범위 `https://www.googleapis.com/auth/drive`를 추가하고(위의 4단계), 그다음 다시 로그인하면 쓰기가 활성화됩니다.
+
+같은 계정으로 다시 로그인하면(예: 변경을 허용하려고) 파일 목록과 캐시가 유지됩니다. 이전에 마운트되어 있었거나 `mount.automount`가 활성화되어 있으면(기본값) 새 권한으로 폴더가 다시 마운트됩니다. 다른 계정으로 로그인하면 모두 바뀝니다.
 
 ## 폴더
 
@@ -104,7 +107,7 @@ argvus-connect unmount
 
 | 명령 | 결과 |
 |---|---|
-| `argvus-connect` | 디스플레이가 있으면 GTK 창을 엽니다. 없으면 터미널 인터페이스를 엽니다. |
+| `argvus-connect` | ARGVUS에서 선택한 인터페이스를 엽니다(아래 섹션 참조). 그 선택이 없으면 디스플레이가 있을 때 GTK 창을, 없으면 터미널 인터페이스를 엽니다. |
 | `argvus-connect --gui` | GTK 창을 엽니다. 창은 ARGVUS 제어 센터와 같은 크기인 `1380 × 840`으로 열립니다. ARGVUS에서는 화면 가운데에 떠 있는 형태로 표시됩니다. |
 | `argvus-connect --tui` | 터미널 인터페이스를 엽니다. 터미널 밖에서 시작하면 ARGVUS가 설치되어 있을 때 `argvus tui-terminal`을 통해 터미널 창을 엽니다. |
 | `argvus-connect status [--json]` | 계정, 마운트, 액세스, 업데이트, 캐시를 보여 줍니다. `--json`은 상태를 JSON으로 출력합니다. |
@@ -117,7 +120,22 @@ argvus-connect unmount
 
 `--gui`와 `--tui`는 함께 쓸 수 없습니다. 같은 명령을 같은 인수와 함께 `argvus connect`로도 쓸 수 있습니다(예: `argvus connect --tui`, `argvus connect sync`).
 
-창과 터미널 인터페이스는 같은 상태를 보여 주고 같은 작업을 제공합니다. 상태에는 "액세스" 행이 있으며, "읽기 및 쓰기", "읽기 전용", "읽기 전용: 다시 로그인하고 파일 변경을 허용하세요" 중 하나가 표시됩니다.
+창과 터미널 인터페이스는 같은 상태를 보여 주고 같은 작업을 제공합니다. 상태에는 **액세스** 행이 있으며, 값은 "읽기 및 쓰기" 또는 "읽기 전용"입니다. 새로 로그인해야 하는 읽기 전용 로그인은 "읽기 전용"와 두 번째 줄 "다시 로그인하고 파일 변경을 허용하세요"를 표시합니다.
+
+### 인터페이스 선택
+
+`--gui` 또는 `--tui` 없이 `argvus-connect`(및 `argvus connect`)를 실행하면 ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect에서 선택한 인터페이스가 열립니다. 선택은 `/appearance/application_interfaces/connect`에 `gui` 또는 `tui`로 저장되며, 기본값은 창입니다. ARGVUS 부동 창 모드에서는 터미널 애플리케이션이 허용되지 않으므로 창이 항상 열립니다. 디스플레이가 없으면 터미널 인터페이스가 열립니다. ARGVUS가 설치되지 않은 경우 디스플레이가 있으면 창이 열립니다. `--gui`와 `--tui`는 항상 이 선택보다 우선합니다.
+
+### 레이아웃
+
+창과 터미널 인터페이스는 같은 레이아웃을 사용합니다.
+
+헤더 아래에는 상태를 요약하는 제목이 있습니다.
+왼쪽에는 **연결** 섹션(계정, 폴더, 액세스)과 **활동 및 캐시** 섹션(업데이트, 사용량 막대가 있는 캐시)이 있습니다.
+오른쪽에는 카드 그리드인 **작업** 섹션이 있습니다. 첫 번째 작업은 전체 너비를 차지하고, 나머지는 한 줄에 두 개씩 표시됩니다.
+아래에는 **구성** 섹션(세션과 함께 시작, Google 클라이언트 설정)이 있고, **로그아웃**은 빨간색으로 단독 표시됩니다.
+
+네 개의 화살표 키로 카드 사이를 이동합니다. 터미널 인터페이스는 `h`, `j`, `k`, `l`도 받습니다. Enter는 선택한 카드를 실행하고, F5는 새로 고침하며, Esc는 닫습니다. 좁은 터미널은 상태를 작업 위에 표시합니다. 짧은 터미널은 카드 설명을 숨기고, 선택한 카드가 보이도록 스크롤합니다.
 
 ## 세션과 함께 시작
 
@@ -174,6 +192,7 @@ poll_interval_seconds = 60
 - **모든 프로그램에서 폴더가 비어 있음**(Nautilus, yazi, superfile, `ls`). 서비스가 마운트되어 있지 않습니다. 보통 구성되지 않았거나("설정된 Google 클라이언트 없음" 상태, 또는 `~/.config/argvus/connect/config.toml` 없음) 로그인되지 않은 경우입니다. `argvus-connect status`를 실행하세요. `argvus-connect configure --credentials-file <파일>`로 클라이언트를 구성한 뒤 `argvus-connect login`을 실행하세요. yazi, superfile 같은 터미널 파일 관리자는 다른 디렉터리와 마찬가지로 이 폴더를 다룹니다.
 - **복사하거나 저장할 때 "No space left on device".** Google Drive 저장 공간이 가득 찼습니다. Google Drive의 공간을 확보하거나 휴지통을 비운 뒤 파일을 다시 복사하세요.
 - **쓸 때 "Permission denied".** 로그인이 더 이상 변경을 허용하지 않습니다. `argvus-connect login`을 다시 실행하세요.
+- **로그인 중 Google이 권한마다 체크박스를 표시합니다.** ARGVUS Connect가 Google Drive 파일을 보고, 편집하고, 만들고, 삭제할 수 있도록 하는 권한을 체크하세요. 그렇지 않으면 **액세스**가 **읽기 전용**로 남습니다. 체크한 뒤 `argvus-connect login`을 다시 실행하세요.
 - **"A change in the folder did not reach Google Drive: …"(폴더의 변경 사항이 Google Drive에 반영되지 않았습니다).** Google Drive가 폴더에서 한 변경을 거부했습니다. 메시지에 원인이 나옵니다. 원인을 해결한 뒤 변경을 다시 하세요.
 - **폴더를 삭제할 때 "Directory not empty".** 빈 폴더만 삭제할 수 있습니다. 먼저 안의 파일을 삭제하세요.
 - **"Files … are still open"(열린 파일 있음), 또는 마운트 해제 시 "Device or resource busy".** 프로그램이 폴더의 파일을 사용하고 있습니다. 파일을 닫고 다시 마운트 해제하세요.

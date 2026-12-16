@@ -10,7 +10,8 @@ ARGVUS Connect, Google Drive’ınızı Linux masaüstünde bir klasör olarak g
 ARGVUS Connect bağımsız ve isteğe bağlı bir projedir. ARGVUS masaüstü gerektirmez, ama onunla birlikte çalışır: `argvus` kuruluysa `argvus connect` komutu onu başlatır ve ARGVUS’un temasını ve dilini izler.
 
 ```bash
-argvus-connect                  # window (or the terminal interface without a display)
+argvus-connect                  # the interface chosen in ARGVUS, or the window
+argvus-connect --gui            # window
 argvus-connect --tui            # terminal interface
 argvus-connect status
 argvus connect status           # same command through the ARGVUS CLI
@@ -81,7 +82,9 @@ argvus-connect mount
 argvus-connect unmount
 ```
 
-Yazma desteği eklenmeden önce oturum açmış hesaplar yalnızca okuma iznine sahiptir. Klasör salt okunur kalır ve `argvus-connect status` “Erişim” satırında “Salt okunur: yeniden oturum açın ve dosyalarınızı değiştirmeye izin verin” gösterir. Pencere ve terminal arayüzü yeniden **Sign in** sunar. Yazmayı etkinleştirmek için **Data Access** bölümüne `https://www.googleapis.com/auth/drive` kapsamını ekleyin (yukarıdaki 4. adım), ardından yeniden oturum açın.
+Yazma desteği eklenmeden önce oturum açmış hesaplar yalnızca okuma iznine sahiptir. Klasör salt okunur kalır ve **Erişim** satırı değer olarak **Salt okunur** gösterir, ikinci satırda “Yeniden oturum açın ve dosyalarınızı değiştirmeye izin verin” yazar (`argvus-connect status` bu satırı değerin altına yazar). Pencere ve terminal arayüzü ardından yeniden **Sign in** sunar. **Data Access** bölümünde `https://www.googleapis.com/auth/drive` kapsamını ekleyin (yukarıdaki 4. adım) ve yazmayı etkinleştirmek için yeniden oturum açın.
+
+Aynı hesapla yeniden oturum açmak (örneğin değişikliklere izin vermek için) dosya listesini ve önbelleği korur. Klasör daha önce bağlıysa veya `mount.automount` etkinse (varsayılan), yeni izinle yeniden bağlanır. Başka bir hesapla oturum açmak her şeyi değiştirir.
 
 ## Klasör
 
@@ -104,7 +107,7 @@ Yazma desteği eklenmeden önce oturum açmış hesaplar yalnızca okuma iznine 
 
 | Komut | Sonuç |
 |---|---|
-| `argvus-connect` | Ekran varsa GTK penceresini açar. Yoksa terminal arayüzünü açar. |
+| `argvus-connect` | ARGVUS’ta seçilen arayüzü açar (aşağıdaki bölüme bakın). Bu seçim yoksa ekran varsa GTK penceresini, yoksa terminal arayüzünü açar. |
 | `argvus-connect --gui` | GTK penceresini açar. Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. |
 | `argvus-connect --tui` | Terminal arayüzünü açar. Bir terminalin dışından başlatılırsa ve ARGVUS kuruluysa `argvus tui-terminal` aracılığıyla bir terminal penceresi açar. |
 | `argvus-connect status [--json]` | Hesabı, bağlamayı, erişimi, güncellemeleri ve önbelleği gösterir. `--json` durumu JSON olarak yazdırır. |
@@ -117,7 +120,22 @@ Yazma desteği eklenmeden önce oturum açmış hesaplar yalnızca okuma iznine 
 
 `--gui` ve `--tui` birlikte kullanılamaz. Aynı komutlar, aynı argümanlarla `argvus connect` olarak da kullanılabilir; örneğin `argvus connect --tui` veya `argvus connect sync`.
 
-Pencere ve terminal arayüzü aynı durumu gösterir ve aynı işlemleri sunar. Durumda “Erişim” satırı bulunur ve “Okuma ve yazma”, “Salt okunur” ya da “Salt okunur: yeniden oturum açın ve dosyalarınızı değiştirmeye izin verin” değerlerinden birini gösterir.
+Pencere ve terminal arayüzü aynı durumu gösterir ve aynı işlemleri sunar. Durumda **Erişim** satırı bulunur ve değeri “Okuma ve yazma” veya “Salt okunur” olur. Yeni oturum açma gerektiren salt okunur bir oturum “Salt okunur” gösterir ve ikinci satırda “Yeniden oturum açın ve dosyalarınızı değiştirmeye izin verin” yazar.
+
+### Arayüzü seçme
+
+`--gui` veya `--tui` olmadan `argvus-connect` (ve `argvus connect`), ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect içinde seçilen arayüzü açar. Seçim `/appearance/application_interfaces/connect` konumunda `gui` veya `tui` olarak saklanır; varsayılan pencere. ARGVUS kayan pencere modunda bu mod terminal uygulamalarına izin vermediği için pencere her zaman açılır. Ekran yoksa terminal arayüzü açılır. ARGVUS kurulu değilse ekran varsa pencere açılır. `--gui` ve `--tui` seçimin önüne geçer.
+
+### Düzen
+
+Pencere ve terminal arayüzü aynı düzeni kullanır:
+
+Başlığın altında bir satır durumu özetler.
+Solda **Bağlantı** bölümü (Hesap, Klasör, Erişim) ve **Etkinlik ve önbellek** bölümü (Güncellemeler, ve kullanım çubuklu Önbellek).
+Sağda **Eylemler** bölümü, kartlardan oluşan bir ızgara. İlk eylem tüm genişliği kaplar, diğerleri satır başına ikişer gösterilir.
+Altta **Yapılandırma** bölümü (Oturumla birlikte başlat, Google istemcisini ayarla) ve **Oturumu kapat** tek başına, kırmızıyla.
+
+Dört ok tuşu kartlar arasında hareket eder; terminal arayüzü ayrıca `h`, `j`, `k` ve `l` tuşlarını kabul eder. Enter seçili kartı çalıştırır, F5 yeniler, Esc kapatır. Dar terminaller durumu eylemlerin üstünde gösterir. Kısa terminaller kart açıklamalarını gizler ve seçili kartın görünür kalması için kaydırır.
 
 ## Oturumla birlikte başlatma
 
@@ -174,6 +192,7 @@ Yenileme jetonu bu dosyada değildir. GNOME Keyring gibi bir Secret Service anah
 - **Klasör tüm programlarda boş görünüyor** (Nautilus, yazi, superfile, `ls`). Hizmet bağlı değil. Genellikle yapılandırılmamıştır (durum “Google istemcisi ayarlanmadı” gösterir ya da `~/.config/argvus/connect/config.toml` yoktur) veya oturum açılmamıştır. `argvus-connect status` komutunu çalıştırın. `argvus-connect configure --credentials-file <dosya>` ile istemciyi yapılandırın, ardından `argvus-connect login` komutunu çalıştırın. yazi ve superfile gibi terminal dosya yöneticileri klasörle diğer dizinlerdeki gibi çalışır.
 - **Kopyalarken ya da kaydederken “No space left on device”.** Google Drive depolama alanı dolu. Google Drive’da yer açın ya da çöp kutusunu boşaltın, ardından dosyayı yeniden kopyalayın.
 - **Yazarken “Permission denied”.** Oturum açma artık değişikliklere izin vermiyor. `argvus-connect login` komutunu yeniden çalıştırın.
+- **Google oturum açarken her izin için bir onay kutusu gösterir.** ARGVUS Connect’in Google Drive dosyalarınızı görmesine, düzenlemesine, oluşturmasına ve silmesine izin veren kutuyu işaretleyin. Aksi halde **Erişim** **Salt okunur** olarak kalır. İşaretledikten sonra `argvus-connect login` komutunu yeniden çalıştırın.
 - **“A change in the folder did not reach Google Drive: …” (Klasördeki bir değişiklik Google Drive’a ulaşmadı).** Google Drive, klasörde yapılan bir değişikliği reddetti. Mesajda neden yazar. Nedeni giderin ve değişikliği yeniden yapın.
 - **Klasör kaldırırken “Directory not empty”.** Yalnızca boş klasörler kaldırılabilir. Önce içindeki dosyaları silin.
 - **Bağlantıyı keserken “Files … are still open” (Hâlâ açık dosyalar var) ya da “Device or resource busy”.** Bir program klasördeki bir dosyayı kullanıyor. Onu kapatıp yeniden bağlantıyı kesin.
