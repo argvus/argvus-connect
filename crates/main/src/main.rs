@@ -1,6 +1,7 @@
 //! `argvus-connect`: the window, the TUI and the command line of ARGVUS Connect.
 
 mod commands;
+mod interface;
 
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -10,10 +11,11 @@ use std::process::ExitCode;
 #[command(
   name = "argvus-connect",
   version,
-  about = "Google Drive on the Linux desktop, mounted as a read-only folder"
+  about = "Google Drive on the Linux desktop, mounted as a folder"
 )]
 struct Cli {
-  /// Open the GTK window (the default).
+  /// Open the GTK window. Without --gui or --tui, the interface chosen in
+  /// the ARGVUS Control Center opens (the window by default).
   #[arg(long, conflicts_with = "tui")]
   gui: bool,
   /// Open the terminal interface.
@@ -58,11 +60,15 @@ enum Command {
 fn main() -> ExitCode {
   env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
   let cli = Cli::parse();
-  match cli.command {
-    Some(command) => commands::run(command),
-    None if cli.tui => commands::tui(),
-    None if cli.gui || commands::has_display() => commands::gui(),
-    // Over SSH or on a text console the window cannot open.
-    None => commands::tui(),
+  if let Some(command) = cli.command {
+    return commands::run(command);
+  }
+  match interface::choose(interface::Request {
+    gui: cli.gui,
+    tui: cli.tui,
+    has_display: commands::has_display(),
+  }) {
+    interface::Interface::Window => commands::gui(),
+    interface::Interface::Terminal => commands::tui(),
   }
 }
