@@ -84,13 +84,14 @@ Both PKGBUILDs depend on `dbus`, `fuse3`, `gcc-libs`, `glib2`, `glibc`, `gtk4`, 
 
 ```sh
 make validate   # skeleton sync check, shellcheck, cargo metadata, makepkg --printsrcinfo for both PKGBUILDs
-make package    # make check, then the package in build/dist/
+make package    # the package in build/dist/ (make check runs first unless it is up to date)
 make install    # install the local package with pacman
 make clean      # remove build/ and cargo outputs
 ```
 
 - `build/artifacts/` keeps the source archive and the `src/` and `pkg/` trees for inspection.
 - `build/cargo-target/` caches Cargo artifacts between runs.
+- `make package` (and `make build`) skips `make check` and the package build when nothing changed since the last build. The fingerprint covers the project sources, the `../argvus` crates it uses (its `docs/`, `tools/`, `build/`, `target/` and `.git`, among others, are left out), the build script, the makepkg configuration, the Rust toolchain and the `CARGO_*`/`RUST*` environment. `make build FORCE=1` always runs the checks and builds again.
 - The local driver checks the `makedepends` and `checkdepends` with `pacman -T` and never installs them.
 
 ## Changelog and release

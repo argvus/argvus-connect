@@ -55,7 +55,7 @@ make check
 make package
 ```
 
-`make package` creates the Arch package in `build/dist/`.
+`make package` creates the Arch package in `build/dist/`, and keeps the current package without rebuilding when nothing changed since the last build.
 
 ## License
 
