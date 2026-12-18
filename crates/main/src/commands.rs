@@ -6,7 +6,6 @@ use argvus_connect_client::{
 };
 use argvus_connect_core::texts::Texts;
 use std::io::IsTerminal;
-use std::os::unix::process::CommandExt;
 use std::process::ExitCode;
 
 /// Window class of the terminal that hosts the TUI when it starts outside one.
@@ -20,6 +19,12 @@ pub fn has_display() -> bool {
 }
 
 pub fn gui() -> ExitCode {
+  // One window: an open one is focused, and Hyprland switches to its workspace.
+  if argvus_single_instance::focus_existing(argvus_single_instance::Target::Class(
+    argvus_connect_core::APPLICATION_ID,
+  )) {
+    return ExitCode::SUCCESS;
+  }
   argvus_connect_gtk::run()
 }
 
@@ -36,7 +41,9 @@ pub fn tui() -> ExitCode {
   let Ok(executable) = std::env::current_exe() else {
     return fail(&texts.tr("error.tui_needs_terminal"), "");
   };
-  let error = std::process::Command::new("argvus")
+  // One terminal window: an open one is focused instead of starting another.
+  let mut command = std::process::Command::new("argvus");
+  command
     .args([
       "tui-terminal",
       "--class",
@@ -48,9 +55,18 @@ pub fn tui() -> ExitCode {
       "--",
     ])
     .arg(executable)
-    .arg("--tui")
-    .exec();
-  fail(&texts.tr("error.tui_needs_terminal"), &error.to_string())
+    .arg("--tui");
+  match argvus_single_instance::spawn_once(
+    "connect-tui",
+    argvus_single_instance::Target::Class(TUI_WINDOW_CLASS),
+    &mut command,
+  ) {
+    Ok(argvus_single_instance::Spawned::Started(Some(status))) if !status.success() => {
+      ExitCode::FAILURE
+    }
+    Ok(_) => ExitCode::SUCCESS,
+    Err(error) => fail(&texts.tr("error.tui_needs_terminal"), &error.to_string()),
+  }
 }
 
 pub fn run(command: Command) -> ExitCode {

@@ -175,6 +175,7 @@ dependencies = [
  "argvus-connect-core",
  "argvus-connect-gtk",
  "argvus-connect-tui",
+ "argvus-single-instance",
  "clap",
  "env_logger",
  "log",
@@ -327,6 +328,14 @@ dependencies = [
 [[package]]
 name = "argvus-loading-theme-core"
 version = "0.1.0"
+
+[[package]]
+name = "argvus-single-instance"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde_json",
+]
 
 [[package]]
 name = "argvus-theme"
