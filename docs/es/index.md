@@ -120,6 +120,8 @@ Si vuelves a iniciar sesión con la **misma** cuenta (por ejemplo, para permitir
 
 `--gui` y `--tui` no se pueden combinar. Los mismos comandos están disponibles como `argvus connect`, con los mismos argumentos, por ejemplo `argvus connect --tui` o `argvus connect sync`.
 
+Solo se ejecuta una ventana de ARGVUS Connect a la vez. `argvus-connect --gui` enfoca la ventana que ya está abierta en lugar de abrir otra: en Hyprland la ventana pasa al frente y Hyprland cambia al espacio de trabajo donde está. Fuera de Hyprland, un segundo inicio se entrega a la ventana en ejecución. `--tui` iniciado fuera de una terminal, por ejemplo desde un menú o un atajo de teclado, enfoca la ventana de terminal abierta de ARGVUS Connect; si no existe, abre una nueva, y un archivo de bloqueo `argvus-connect-tui.lock` en `$XDG_RUNTIME_DIR` impide que dos inicios rápidos abran dos ventanas. Fuera de Hyprland no se detecta una ventana de terminal abierta, así que un inicio posterior abre otra. `--tui` iniciado dentro de una terminal se ejecuta en esa terminal y no se comprueba.
+
 La ventana y la interfaz de terminal muestran el mismo estado y ofrecen las mismas acciones. El estado incluye una fila **Acceso** con el valor «Lectura y escritura» o «Solo lectura». Un inicio de sesión de solo lectura que necesita un nuevo inicio muestra «Solo lectura» con la segunda línea «Vuelve a iniciar sesión y permite cambiar tus archivos».
 
 ### Elegir la interfaz

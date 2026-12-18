@@ -120,6 +120,8 @@ Meldest du dich erneut mit **demselben** Konto an (zum Beispiel, um Änderungen 
 
 `--gui` und `--tui` lassen sich nicht zusammen verwenden. Dieselben Befehle gibt es als `argvus connect` mit denselben Argumenten, zum Beispiel `argvus connect --tui` oder `argvus connect sync`.
 
+Es läuft immer nur ein Fenster von ARGVUS Connect. `argvus-connect --gui` holt das bereits offene Fenster nach vorn, statt ein weiteres zu öffnen: unter Hyprland wird das Fenster fokussiert und Hyprland wechselt in dessen Arbeitsbereich. Außerhalb von Hyprland übergibt ein zweiter Start an das laufende Fenster. `--tui`, das außerhalb eines Terminals gestartet wird (zum Beispiel aus einem Menü oder einem Tastenkürzel), fokussiert das offene Terminalfenster von ARGVUS Connect; gibt es keines, öffnet es ein neues. Eine Sperrdatei `argvus-connect-tui.lock` in `$XDG_RUNTIME_DIR` verhindert, dass zwei schnelle Starts zwei Fenster öffnen. Außerhalb von Hyprland wird ein offenes Terminalfenster nicht erkannt, daher öffnet ein späterer Start ein weiteres. `--tui` in einem Terminal läuft in diesem Terminal und wird nicht geprüft.
+
 Fenster und Terminal-Oberfläche zeigen denselben Status und bieten dieselben Aktionen an. Der Status enthält die Zeile **Zugriff** mit dem Wert „Lesen und Schreiben“ oder „Nur Lesen“. Eine Schreibgeschützt-Anmeldung, die eine erneute Anmeldung braucht, zeigt „Nur Lesen“ mit der zweiten Zeile „Melde dich erneut an und erlaube Änderungen an deinen Dateien“.
 
 ### Oberfläche wählen

@@ -120,6 +120,8 @@ Signing in again with the **same** account (for example to allow changes) keeps 
 
 `--gui` and `--tui` cannot be combined. The same commands are available as `argvus connect`, with the same arguments, for example `argvus connect --tui` or `argvus connect sync`.
 
+Only one ARGVUS Connect window runs at a time. `argvus-connect --gui` focuses the window that is already open instead of opening another one: on Hyprland the window is brought to the front and Hyprland switches to its workspace. Outside Hyprland, a second start hands over to the running window. `--tui` started outside a terminal, for example from a menu or a key binding, focuses the open ARGVUS Connect terminal window; if there is none, it opens one, and a lock file (`argvus-connect-tui.lock` in `$XDG_RUNTIME_DIR`) prevents two quick starts from opening two windows. Outside Hyprland an open terminal window is not detected, so a later start opens another one. `--tui` started inside a terminal runs in that terminal and is not checked.
+
 The window and the terminal interface show the same status and offer the same actions. The status includes an **Access** row with the value "Read and write" or "Read-only". A read-only sign-in that needs a new sign-in shows "Read-only", with the second line "Sign in again and allow changes to your files".
 
 ### Choosing the interface

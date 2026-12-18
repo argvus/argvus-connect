@@ -120,6 +120,8 @@ Aynı hesapla yeniden oturum açmak (örneğin değişikliklere izin vermek içi
 
 `--gui` ve `--tui` birlikte kullanılamaz. Aynı komutlar, aynı argümanlarla `argvus connect` olarak da kullanılabilir; örneğin `argvus connect --tui` veya `argvus connect sync`.
 
+Aynı anda yalnızca bir ARGVUS Connect penceresi çalışır. `argvus-connect --gui`, yeni bir pencere açmak yerine zaten açık olan pencereyi odaklar: Hyprland'da pencere öne getirilir ve Hyprland o çalışma alanına geçer. Hyprland dışında ikinci başlatma çalışan pencereye devredilir. Bir terminal dışından (örneğin bir menüden veya tuş kısayolundan) başlatılan `--tui`, açık olan ARGVUS Connect terminal penceresini odaklar; yoksa yenisini açar ve `$XDG_RUNTIME_DIR` içindeki `argvus-connect-tui.lock` kilit dosyası, hızlı iki başlatmanın iki pencere açmasını önler. Hyprland dışında açık bir terminal penceresi algılanmaz, bu nedenle sonraki bir başlatma başka bir pencere açar. Bir terminal içinde başlatılan `--tui` o terminalde çalışır ve denetlenmez.
+
 Pencere ve terminal arayüzü aynı durumu gösterir ve aynı işlemleri sunar. Durumda **Erişim** satırı bulunur ve değeri “Okuma ve yazma” veya “Salt okunur” olur. Yeni oturum açma gerektiren salt okunur bir oturum “Salt okunur” gösterir ve ikinci satırda “Yeniden oturum açın ve dosyalarınızı değiştirmeye izin verin” yazar.
 
 ### Arayüzü seçme

@@ -120,6 +120,8 @@ Các tài khoản đã đăng nhập trước khi hỗ trợ ghi chỉ có quy�
 
 `--gui` và `--tui` không thể dùng cùng nhau. Các lệnh tương tự cũng có sẵn dưới dạng `argvus connect` với cùng đối số, ví dụ `argvus connect --tui` hoặc `argvus connect sync`.
 
+Chỉ một cửa sổ ARGVUS Connect chạy tại một thời điểm. `argvus-connect --gui` đưa cửa sổ đang mở lên trước thay vì mở cửa sổ khác: trên Hyprland, cửa sổ được lấy tiêu điểm và Hyprland chuyển sang workspace của nó. Ngoài Hyprland, lần khởi chạy thứ hai được chuyển cho cửa sổ đang chạy. `--tui` khởi chạy bên ngoài terminal, chẳng hạn từ menu hoặc phím tắt, sẽ lấy tiêu điểm cửa sổ terminal ARGVUS Connect đang mở; nếu không có, nó mở một cửa sổ mới, và tệp khóa `argvus-connect-tui.lock` trong `$XDG_RUNTIME_DIR` ngăn hai lần khởi chạy liên tiếp mở hai cửa sổ. Ngoài Hyprland, cửa sổ terminal đang mở không được phát hiện nên lần khởi chạy sau sẽ mở thêm một cửa sổ. `--tui` khởi chạy trong terminal sẽ chạy trong terminal đó và không được kiểm tra.
+
 Cửa sổ và giao diện terminal hiển thị cùng trạng thái và cung cấp cùng các thao tác. Trạng thái có dòng **Quyền truy cập** với giá trị “Đọc và ghi” hoặc “Chỉ đọc”. Đăng nhập chỉ đọc cần đăng nhập lại sẽ hiển thị “Chỉ đọc” kèm dòng thứ hai “Hãy đăng nhập lại và cho phép thay đổi tệp của bạn”.
 
 ### Chọn giao diện

@@ -120,6 +120,8 @@ Iniciar sessão de novo com a **mesma** conta (por exemplo, para permitir altera
 
 `--gui` e `--tui` não podem ser combinados. Os mesmos comandos estão disponíveis como `argvus connect`, com os mesmos argumentos, por exemplo `argvus connect --tui` ou `argvus connect sync`.
 
+Só é executada uma janela do ARGVUS Connect de cada vez. `argvus-connect --gui` foca a janela que já está aberta em vez de abrir outra: no Hyprland, a janela passa para a frente e o Hyprland muda para o espaço de trabalho dela. Fora do Hyprland, um segundo arranque é entregue à janela em execução. `--tui` iniciado fora de um terminal, por exemplo a partir de um menu ou de um atalho de teclado, foca a janela de terminal já aberta do ARGVUS Connect; se não existir, abre uma nova, e um ficheiro de bloqueio `argvus-connect-tui.lock` em `$XDG_RUNTIME_DIR` impede que dois arranques rápidos abram duas janelas. Fora do Hyprland, uma janela de terminal aberta não é detetada, pelo que um arranque posterior abre outra. `--tui` iniciado dentro de um terminal executa-se nesse terminal e não é verificado.
+
 A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas ações. O estado inclui uma linha **Acesso** com o valor "Leitura e escrita" ou "Só de leitura". Um início de sessão só de leitura que precisa de novo início de sessão mostra "Só de leitura" com a segunda linha "Inicie sessão de novo e permita alterar os seus ficheiros".
 
 ### Escolher a interface

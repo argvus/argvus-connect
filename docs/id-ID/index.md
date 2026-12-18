@@ -120,6 +120,8 @@ Masuk lagi dengan akun yang **sama** (misalnya untuk mengizinkan perubahan) memp
 
 `--gui` dan `--tui` tidak dapat digabung. Perintah yang sama tersedia sebagai `argvus connect` dengan argumen yang sama, misalnya `argvus connect --tui` atau `argvus connect sync`.
 
+Hanya satu jendela ARGVUS Connect yang berjalan pada satu waktu. `argvus-connect --gui` memfokuskan jendela yang sudah terbuka alih-alih membuka jendela lain: di Hyprland, jendela itu dibawa ke depan dan Hyprland berpindah ke workspace-nya. Di luar Hyprland, mulai kedua diserahkan ke jendela yang sedang berjalan. `--tui` yang dimulai di luar terminal, misalnya dari menu atau pintasan keyboard, memfokuskan jendela terminal ARGVUS Connect yang terbuka; jika tidak ada, jendela baru dibuka, dan berkas kunci `argvus-connect-tui.lock` di `$XDG_RUNTIME_DIR` mencegah dua kali mulai cepat membuka dua jendela. Di luar Hyprland, jendela terminal yang terbuka tidak terdeteksi, sehingga mulai berikutnya membuka jendela lain. `--tui` yang dimulai di dalam terminal berjalan di terminal itu dan tidak diperiksa.
+
 Jendela dan antarmuka terminal menampilkan status yang sama dan menawarkan tindakan yang sama. Status memuat baris **Akses** dengan nilai "Baca dan tulis" atau "Hanya baca". Masuk hanya-baca yang perlu masuk ulang menampilkan "Hanya baca" dengan baris kedua "Masuk lagi dan izinkan perubahan pada file Anda".
 
 ### Memilih antarmuka

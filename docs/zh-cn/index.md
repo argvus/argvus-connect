@@ -120,6 +120,8 @@ argvus-connect unmount
 
 `--gui` 和 `--tui` 不能同时使用。相同的命令也可以以 `argvus connect` 的形式使用，并接受相同的参数，例如 `argvus connect --tui` 或 `argvus connect sync`。
 
+同一时间只运行一个 ARGVUS Connect 窗口。`argvus-connect --gui` 会聚焦已打开的窗口，而不是再打开一个：在 Hyprland 中，该窗口会被置于前台，Hyprland 切换到它所在的工作区。在 Hyprland 之外，第二次启动会转交给正在运行的窗口。在终端之外启动的 `--tui`（例如从菜单或快捷键启动）会聚焦已打开的 ARGVUS Connect 终端窗口；若没有，则打开一个新窗口，并且 `$XDG_RUNTIME_DIR` 中的锁文件 `argvus-connect-tui.lock` 可防止两次快速启动打开两个窗口。在 Hyprland 之外无法检测已打开的终端窗口，因此之后的启动会再打开一个。在终端内启动的 `--tui` 会在该终端中运行，不做检查。
+
 窗口和终端界面显示相同的状态，并提供相同的操作。状态中包含**访问权限**行，值为“读写”或“只读”。需要重新登录的只读登录会显示“只读”，第二行为“请重新登录并允许更改您的文件”。
 
 ### 选择界面
