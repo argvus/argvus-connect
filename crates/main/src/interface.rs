@@ -10,9 +10,6 @@ use std::process::{Command, Stdio};
 /// JSON pointer of the preference in the ARGVUS configuration.
 const INTERFACE_POINTER: &str = "/appearance/application_interfaces/connect";
 
-/// Pointer of the ARGVUS window mode; `floating` allows no terminal applications.
-const WINDOW_MODE_POINTER: &str = "/hyprland/window_mode";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Interface {
   Window,
@@ -32,13 +29,12 @@ pub struct Request {
 pub fn choose(request: Request) -> Interface {
   decide(request, || {
     let preference = argvus_value(INTERFACE_POINTER)?;
-    let floating = argvus_value(WINDOW_MODE_POINTER).as_deref() == Some("floating");
-    Some(preference == "tui" && !floating)
+    Some(preference == "tui")
   })
 }
 
 /// `prefers_terminal` gives `None` without ARGVUS, `Some(true)` when the
-/// terminal interface is chosen and the window mode allows it.
+/// terminal interface is chosen.
 fn decide(request: Request, prefers_terminal: impl FnOnce() -> Option<bool>) -> Interface {
   if request.tui {
     return Interface::Terminal;
