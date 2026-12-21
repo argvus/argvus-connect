@@ -126,7 +126,7 @@ argvus-connect unmount
 
 ### ইন্টারফেস বাছাই
 
-`--gui` বা `--tui` ছাড়া `argvus-connect` (এবং `argvus connect`) ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect-এ বেছে নেওয়া ইন্টারফেস খোলে। পছন্দটি `/appearance/application_interfaces/connect`-এ `gui` বা `tui` হিসেবে সংরক্ষিত থাকে; ডিফল্ট উইন্ডো। ARGVUS-এর ভাসমান উইন্ডো মোডে উইন্ডো সবসময় খোলে, কারণ এই মোডে টার্মিনাল অ্যাপ্লিকেশন অনুমোদিত নয়। ডিসপ্লে না থাকলে টার্মিনাল ইন্টারফেস খোলে। ARGVUS ইনস্টল না থাকলে ডিসপ্লে থাকলে উইন্ডো খোলে। `--gui` ও `--tui` সবসময় এই পছন্দকে ওভাররাইড করে।
+`--gui` বা `--tui` ছাড়া `argvus-connect` (এবং `argvus connect`) ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect-এ বেছে নেওয়া ইন্টারফেস খোলে। পছন্দটি `/appearance/application_interfaces/connect`-এ `gui` বা `tui` হিসেবে সংরক্ষিত থাকে; ডিফল্ট উইন্ডো। ডিসপ্লে না থাকলে টার্মিনাল ইন্টারফেস খোলে। ARGVUS ইনস্টল না থাকলে ডিসপ্লে থাকলে উইন্ডো খোলে। `--gui` ও `--tui` সবসময় এই পছন্দকে ওভাররাইড করে।
 
 ### লেআউট
 

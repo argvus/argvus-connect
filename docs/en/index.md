@@ -126,7 +126,7 @@ The window and the terminal interface show the same status and offer the same ac
 
 ### Choosing the interface
 
-Without `--gui` or `--tui`, `argvus-connect` (and `argvus connect`) opens the interface chosen in ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. The choice is stored as `gui` or `tui` at `/appearance/application_interfaces/connect`, and the default is the window. In the ARGVUS floating window mode the window always opens, because that mode allows no terminal applications. Without a display, the terminal interface opens. Without ARGVUS installed, the window opens when there is a display. `--gui` and `--tui` always override the choice.
+Without `--gui` or `--tui`, `argvus-connect` (and `argvus connect`) opens the interface chosen in ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. The choice is stored as `gui` or `tui` at `/appearance/application_interfaces/connect`, and the default is the window. The selected interface applies in both window modes. Without a display, the terminal interface opens. Without ARGVUS installed, the window opens when there is a display. `--gui` and `--tui` always override the choice.
 
 ### Layout
 

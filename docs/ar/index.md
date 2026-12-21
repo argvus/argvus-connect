@@ -126,7 +126,7 @@ argvus-connect unmount
 
 ### اختيار الواجهة
 
-بدون `--gui` أو `--tui` يفتح `argvus-connect` (و`argvus connect`) الواجهة المختارة في ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. يُخزَّن الاختيار كقيمة `gui` أو `tui` في `/appearance/application_interfaces/connect`، والافتراضي هو النافذة. في وضع نافذة ARGVUS العائمة تفتح النافذة دائماً، لأن هذا الوضع لا يسمح بتطبيقات الطرفية. بدون شاشة تفتح الواجهة النصية. بدون تثبيت ARGVUS تفتح النافذة عند توفر شاشة. يتجاوز `--gui` و`--tui` الاختيار دائماً.
+ يتجاوز `--gui` و`--tui` الاختيار دائماً.
 
 ### التخطيط
 

@@ -126,7 +126,7 @@ ARGVUS Connect की एक समय में केवल एक विं�
 
 ### इंटरफ़ेस चुनना
 
-`--gui` या `--tui` के बिना `argvus-connect` (और `argvus connect`) ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect में चुना गया इंटरफ़ेस खोलता है। यह चुनाव `/appearance/application_interfaces/connect` में `gui` या `tui` के रूप में सहेजा जाता है; डिफ़ॉल्ट विंडो है। ARGVUS के फ़्लोटिंग विंडो मोड में विंडो हमेशा खुलती है, क्योंकि उस मोड में टर्मिनल एप्लिकेशन की अनुमति नहीं है। डिस्प्ले न होने पर टर्मिनल इंटरफ़ेस खुलता है। ARGVUS इंस्टॉल न होने पर डिस्प्ले होने पर विंडो खुलती है। `--gui` और `--tui` हमेशा इस चुनाव को ओवरराइड करते हैं।
+`--gui` या `--tui` के बिना `argvus-connect` (और `argvus connect`) ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect में चुना गया इंटरफ़ेस खोलता है। यह चुनाव `/appearance/application_interfaces/connect` में `gui` या `tui` के रूप में सहेजा जाता है; डिफ़ॉल्ट विंडो है। डिस्प्ले न होने पर टर्मिनल इंटरफ़ेस खुलता है। ARGVUS इंस्टॉल न होने पर डिस्प्ले होने पर विंडो खुलती है। `--gui` और `--tui` हमेशा इस चुनाव को ओवरराइड करते हैं।
 
 ### लेआउट
 

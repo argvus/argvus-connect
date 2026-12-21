@@ -126,7 +126,7 @@ ARGVUS Connect 창은 한 번에 하나만 실행됩니다. `argvus-connect --gu
 
 ### 인터페이스 선택
 
-`--gui` 또는 `--tui` 없이 `argvus-connect`(및 `argvus connect`)를 실행하면 ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect에서 선택한 인터페이스가 열립니다. 선택은 `/appearance/application_interfaces/connect`에 `gui` 또는 `tui`로 저장되며, 기본값은 창입니다. ARGVUS 부동 창 모드에서는 터미널 애플리케이션이 허용되지 않으므로 창이 항상 열립니다. 디스플레이가 없으면 터미널 인터페이스가 열립니다. ARGVUS가 설치되지 않은 경우 디스플레이가 있으면 창이 열립니다. `--gui`와 `--tui`는 항상 이 선택보다 우선합니다.
+ 디스플레이가 없으면 터미널 인터페이스가 열립니다. ARGVUS가 설치되지 않은 경우 디스플레이가 있으면 창이 열립니다. `--gui`와 `--tui`는 항상 이 선택보다 우선합니다.
 
 ### 레이아웃
 

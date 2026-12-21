@@ -126,7 +126,7 @@ A janela e a interface de terminal mostram o mesmo estado e oferecem as mesmas a
 
 ### Escolher a interface
 
-Sem `--gui` ou `--tui`, `argvus-connect` (e `argvus connect`) abre a interface escolhida em ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. A escolha é salva como `gui` ou `tui` em `/appearance/application_interfaces/connect`, e o padrão é a janela. No modo de janela flutuante do ARGVUS, a janela sempre abre, porque esse modo não permite aplicativos de terminal. Sem tela, a interface de terminal abre. Sem o ARGVUS instalado, a janela abre quando há uma tela. `--gui` e `--tui` sempre têm prioridade sobre a escolha.
+Sem `--gui` ou `--tui`, `argvus-connect` (e `argvus connect`) abre a interface escolhida em ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. A escolha é salva como `gui` ou `tui` em `/appearance/application_interfaces/connect`, e o padrão é a janela. A interface escolhida é usada nos dois modos de janela do ARGVUS. Sem tela, a interface de terminal abre. Sem o ARGVUS instalado, a janela abre quando há uma tela. `--gui` e `--tui` sempre têm prioridade sobre a escolha.
 
 ### Layout
 

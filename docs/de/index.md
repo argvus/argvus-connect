@@ -126,7 +126,7 @@ Fenster und Terminal-Oberfläche zeigen denselben Status und bieten dieselben Ak
 
 ### Oberfläche wählen
 
-Ohne `--gui` oder `--tui` öffnet `argvus-connect` (und `argvus connect`) die Oberfläche, die im Pfad ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect gewählt wurde. Die Wahl wird als `gui` oder `tui` unter `/appearance/application_interfaces/connect` gespeichert; der Standard ist das Fenster. Im schwebenden ARGVUS-Fenstermodus öffnet sich immer das Fenster, weil dieser Modus keine Terminal-Anwendungen erlaubt. Ohne Anzeige öffnet sich die Terminal-Oberfläche. Ohne installiertes ARGVUS öffnet sich das Fenster, wenn eine Anzeige verfügbar ist. `--gui` und `--tui` setzen die Wahl immer außer Kraft.
+Ohne `--gui` oder `--tui` öffnet `argvus-connect` (und `argvus connect`) die Oberfläche, die im Pfad ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect gewählt wurde. Die Wahl wird als `gui` oder `tui` unter `/appearance/application_interfaces/connect` gespeichert; der Standard ist das Fenster. Ohne Anzeige öffnet sich die Terminal-Oberfläche. Ohne installiertes ARGVUS öffnet sich das Fenster, wenn eine Anzeige verfügbar ist. `--gui` und `--tui` setzen die Wahl immer außer Kraft.
 
 ### Aufbau
 

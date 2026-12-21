@@ -126,7 +126,7 @@ La ventana y la interfaz de terminal muestran el mismo estado y ofrecen las mism
 
 ### Elegir la interfaz
 
-Sin `--gui` ni `--tui`, `argvus-connect` (y `argvus connect`) abre la interfaz elegida en ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. La elección se guarda como `gui` o `tui` en `/appearance/application_interfaces/connect`, y el valor predeterminado es la ventana. En el modo de ventana flotante de ARGVUS la ventana siempre se abre, porque ese modo no permite aplicaciones de terminal. Sin pantalla se abre la interfaz de terminal. Sin ARGVUS instalado, la ventana se abre cuando hay una pantalla. `--gui` y `--tui` siempre tienen prioridad sobre la elección.
+ Sin pantalla se abre la interfaz de terminal. Sin ARGVUS instalado, la ventana se abre cuando hay una pantalla. `--gui` y `--tui` siempre tienen prioridad sobre la elección.
 
 ### Diseño
 

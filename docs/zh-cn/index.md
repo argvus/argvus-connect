@@ -126,7 +126,7 @@ argvus-connect unmount
 
 ### 选择界面
 
-不带 `--gui` 或 `--tui` 时，`argvus-connect`（以及 `argvus connect`）会打开在 ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect 中选择的界面。该选择以 `gui` 或 `tui` 的形式保存在 `/appearance/application_interfaces/connect` 中，默认为窗口。在 ARGVUS 的浮动窗口模式下，窗口始终会打开，因为该模式不允许终端应用。没有显示环境时打开终端界面。未安装 ARGVUS 时，有显示环境则打开窗口。`--gui` 和 `--tui` 始终优先于该选择。
+不带 `--gui` 或 `--tui` 时，`argvus-connect`（以及 `argvus connect`）会打开在 ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect 中选择的界面。该选择以 `gui` 或 `tui` 的形式保存在 `/appearance/application_interfaces/connect` 中，默认为窗口。没有显示环境时打开终端界面。未安装 ARGVUS 时，有显示环境则打开窗口。`--gui` 和 `--tui` 始终优先于该选择。
 
 ### 布局
 

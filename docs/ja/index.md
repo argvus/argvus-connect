@@ -126,7 +126,7 @@ ARGVUS Connect のウィンドウは同時に1つしか開きません。`argvus
 
 ### インターフェースの選択
 
-`--gui` または `--tui` を指定しない場合、`argvus-connect`（および `argvus connect`）は ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect で選択したインターフェースを開きます。選択内容は `/appearance/application_interfaces/connect` に `gui` または `tui` として保存され、既定はウィンドウです。ARGVUS のフローティングウィンドウモードでは、ターミナルアプリケーションが許可されないため、常にウィンドウが開きます。ディスプレイがない場合はターミナルインターフェースが開きます。ARGVUS が未インストールの場合は、ディスプレイがあればウィンドウが開きます。`--gui` と `--tui` は常に選択内容より優先されます。
+`--gui` または `--tui` を指定しない場合、`argvus-connect`（および `argvus connect`）は ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect で選択したインターフェースを開きます。選択内容は `/appearance/application_interfaces/connect` に `gui` または `tui` として保存され、既定はウィンドウです。ディスプレイがない場合はターミナルインターフェースが開きます。ARGVUS が未インストールの場合は、ディスプレイがあればウィンドウが開きます。`--gui` と `--tui` は常に選択内容より優先されます。
 
 ### レイアウト
 

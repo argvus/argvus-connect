@@ -126,7 +126,7 @@ Jendela dan antarmuka terminal menampilkan status yang sama dan menawarkan tinda
 
 ### Memilih antarmuka
 
-Tanpa `--gui` atau `--tui`, `argvus-connect` (dan `argvus connect`) membuka antarmuka yang dipilih di ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. Pilihan disimpan sebagai `gui` atau `tui` di `/appearance/application_interfaces/connect`, dan defaultnya adalah jendela. Dalam mode jendela mengambang ARGVUS, jendela selalu terbuka, karena mode itu tidak mengizinkan aplikasi terminal. Tanpa layar, antarmuka terminal terbuka. Tanpa ARGVUS terpasang, jendela terbuka jika ada layar. `--gui` dan `--tui` selalu menggantikan pilihan ini.
+Tanpa `--gui` atau `--tui`, `argvus-connect` (dan `argvus connect`) membuka antarmuka yang dipilih di ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. Pilihan disimpan sebagai `gui` atau `tui` di `/appearance/application_interfaces/connect`, dan defaultnya adalah jendela. Tanpa layar, antarmuka terminal terbuka. Tanpa ARGVUS terpasang, jendela terbuka jika ada layar. `--gui` dan `--tui` selalu menggantikan pilihan ini.
 
 ### Tata letak
 

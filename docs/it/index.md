@@ -126,7 +126,7 @@ La finestra e l’interfaccia terminale mostrano lo stesso stato e offrono le st
 
 ### Scegliere l’interfaccia
 
-Senza `--gui` o `--tui`, `argvus-connect` (e `argvus connect`) apre l’interfaccia scelta in ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. La scelta è salvata come `gui` o `tui` in `/appearance/application_interfaces/connect`, e il valore predefinito è la finestra. In modalità finestra mobile di ARGVUS la finestra si apre sempre, perché quella modalità non consente applicazioni da terminale. Senza schermo si apre l’interfaccia terminale. Senza ARGVUS installato, la finestra si apre se c’è uno schermo. `--gui` e `--tui` hanno sempre la precedenza sulla scelta.
+Senza `--gui` o `--tui`, `argvus-connect` (e `argvus connect`) apre l’interfaccia scelta in ARGVUS Control Center > Appearance > Application Style > Application Interfaces > ARGVUS Connect. La scelta è salvata come `gui` o `tui` in `/appearance/application_interfaces/connect`, e il valore predefinito è la finestra. Senza schermo si apre l’interfaccia terminale. Senza ARGVUS installato, la finestra si apre se c’è uno schermo. `--gui` e `--tui` hanno sempre la precedenza sulla scelta.
 
 ### Layout
 
