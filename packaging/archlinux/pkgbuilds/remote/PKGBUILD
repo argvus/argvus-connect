@@ -22,13 +22,13 @@ optdepends=(
   'argvus: ARGVUS theme and language, and the argvus connect command'
   'gnome-keyring: stores the Google sign-in (any Secret Service provider works)'
 )
-makedepends=('cargo')
+makedepends=('cargo' 'gtk4-layer-shell')
 # makepkg LTO adds -flto=auto to CFLAGS: aws-lc-sys (rustls) would become GCC
 # LTO bytecode, which rust-lld cannot link. Cargo already applies LTO.
 options=('!debug' '!lto')
 # The shared crates come from a fixed argvus commit, so a rebuild of the same
 # release reads the same sources. Update it together with Cargo.lock.
-_argvus_commit=57e3693a3032af6b79579c963e1bc71ecc879b92
+_argvus_commit=46dfdf11c6fd7949999864fb245954416752ed6f
 source=(
   "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
   "argvus-${_argvus_commit}.tar.gz::https://github.com/argvus/argvus/archive/${_argvus_commit}.tar.gz"

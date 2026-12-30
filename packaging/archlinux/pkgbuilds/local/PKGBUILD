@@ -22,7 +22,7 @@ optdepends=(
   'argvus: ARGVUS theme and language, and the argvus connect command'
   'gnome-keyring: stores the Google sign-in (any Secret Service provider works)'
 )
-makedepends=('cargo')
+makedepends=('cargo' 'gtk4-layer-shell')
 # makepkg LTO adds -flto=auto to CFLAGS: aws-lc-sys (rustls) would become GCC
 # LTO bytecode, which rust-lld cannot link. Cargo already applies LTO.
 options=('!debug' '!lto')
