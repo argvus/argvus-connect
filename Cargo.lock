@@ -154,7 +154,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-config"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-i18n-core",
  "argvus-loading-theme-core",
@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-client",
  "argvus-connect-core",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-cache"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-core",
  "log",
@@ -194,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-core",
  "argvus-connect-ipc",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-i18n-core",
  "log",
@@ -222,7 +222,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-daemon"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-cache",
  "argvus-connect-core",
@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-fs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-cache",
  "argvus-connect-core",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-google"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-core",
  "base64 0.22.1",
@@ -273,7 +273,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-gtk"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-client",
  "argvus-connect-core",
@@ -286,7 +286,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-ipc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "zbus",
@@ -295,7 +295,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-sync"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-core",
  "log",
@@ -307,7 +307,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-connect-tui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-connect-client",
  "argvus-connect-core",
@@ -320,21 +320,21 @@ dependencies = [
 
 [[package]]
 name = "argvus-i18n-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "argvus-loading-theme-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-theme-core",
 ]
 
 [[package]]
 name = "argvus-single-instance"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "serde_json",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-theme"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-theme-core",
  "ratatui",
@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-theme-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -365,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-theme-selector"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-config",
  "argvus-i18n-core",
@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "argvus-tui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argvus-i18n-core",
  "argvus-theme",

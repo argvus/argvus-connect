@@ -15,7 +15,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "GPL-3.0-only"
 rust-version = "1.100.1"
@@ -23,15 +23,15 @@ authors = ["ARGVUS"]
 repository = "https://github.com/argvus/argvus-connect"
 
 [workspace.dependencies]
-argvus-connect-cache = { version = "0.1.0", path = "crates/cache" }
-argvus-connect-client = { version = "0.1.0", path = "crates/client" }
-argvus-connect-core = { version = "0.1.0", path = "crates/core" }
-argvus-connect-fs = { version = "0.1.0", path = "crates/fs" }
-argvus-connect-google = { version = "0.1.0", path = "crates/google" }
-argvus-connect-gtk = { version = "0.1.0", path = "crates/gtk" }
-argvus-connect-ipc = { version = "0.1.0", path = "crates/ipc" }
-argvus-connect-sync = { version = "0.1.0", path = "crates/sync" }
-argvus-connect-tui = { version = "0.1.0", path = "crates/tui" }
+argvus-connect-cache = { version = "0.1.1", path = "crates/cache" }
+argvus-connect-client = { version = "0.1.1", path = "crates/client" }
+argvus-connect-core = { version = "0.1.1", path = "crates/core" }
+argvus-connect-fs = { version = "0.1.1", path = "crates/fs" }
+argvus-connect-google = { version = "0.1.1", path = "crates/google" }
+argvus-connect-gtk = { version = "0.1.1", path = "crates/gtk" }
+argvus-connect-ipc = { version = "0.1.1", path = "crates/ipc" }
+argvus-connect-sync = { version = "0.1.1", path = "crates/sync" }
+argvus-connect-tui = { version = "0.1.1", path = "crates/tui" }
 # Shared ARGVUS crates, read from the `argvus` workspace next to this repository.
 # They are the only entries that point outside this repository: when the crates
 # are published, each line changes to a `version = "…"` requirement.

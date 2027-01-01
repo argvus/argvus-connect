@@ -1,6 +1,6 @@
 # Maintainer: William C. Canin
 pkgname=argvus-connect
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="ARGVUS Connect: Google Drive on the Linux desktop through FUSE"
 arch=('x86_64')
